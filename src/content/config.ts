@@ -144,6 +144,7 @@ const pointsValueSchema = z.object({
   partners: z.array(z.string()).optional(),
 });
 
+/** Cards collection: use snake_case for all fields (expert_score, subtitle, fees.annual_fee, etc.) */
 const cards = defineCollection({
   type: 'content',
   schema: ({ image }) =>
@@ -177,25 +178,7 @@ const cards = defineCollection({
       eligibility: eligibilitySchema.optional(),
       approval: approvalSchema.optional(),
       meta: metaSchema.optional(),
-      // Legacy aliases (optional, for migration)
-      subTitle: z.string().optional(),
-      bestFor: z.array(z.string()).optional(),
-      description: z.string().optional(),
-      applyLink: z.string().url().optional(),
     }),
-});
-
-const wiki = defineCollection({
-  type: 'content',
-  schema: z.object({
-    title: z.string(),
-    category: z.string().optional(),
-    order: z.number().optional(),
-    cardSlug: z.string().optional(),
-    subTopic: z.string().optional(),
-    relatedCards: z.array(z.string()).optional(),
-    description: z.string().optional(),
-  }),
 });
 
 const compare = defineCollection({
@@ -312,4 +295,4 @@ const guides = defineCollection({
   }),
 });
 
-export const collections = { cards, wiki, compare, "best-for": bestFor, "main-page": mainPage, "guides-home": guidesHome, guides };
+export const collections = { cards, compare, "best-for": bestFor, "main-page": mainPage, "guides-home": guidesHome, guides };

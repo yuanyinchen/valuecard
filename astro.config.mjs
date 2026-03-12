@@ -5,8 +5,6 @@ import { fileURLToPath } from 'url';
 
 import tailwindcss from '@tailwindcss/vite';
 
-import react from '@astrojs/react';
-
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /** 监听 content 目录，修改 .md 后触发整页重载 */
@@ -34,5 +32,5 @@ export default defineConfig({
     port: 4321,
     host: true, // 监听 0.0.0.0，支持手机通过局域网 IP 访问
   },
-  integrations: [react()]
+  integrations: []
 });

@@ -1,91 +1,11 @@
 ---
-import { getCollection } from "astro:content";
 import { Image } from "astro:assets";
 import Layout from "../layouts/Layout.astro";
 import SquareCardList from "../components/card-list/SquareCardList.astro";
+import { loadHomepageData } from "../data/homepage";
 
-const allCards = await getCollection("cards");
-const mainPageEntries = await getCollection("main-page");
-const mainPage = mainPageEntries[0];
-
-const getCardSlug = (card: any) =>
-	card.id.split("/").pop()?.replace(/\.md$/, "") ?? card.slug;
-
-const cardsBySlug = new Map(
-	allCards.map((card) => [getCardSlug(card), card]),
-);
-
-const featuredCards = (mainPage?.data.picks ?? [])
-	.sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
-	.map((pick) => {
-		const card = cardsBySlug.get(pick.card);
-		if (!card) return null;
-		return {
-			card,
-			slug: pick.card,
-			label: pick.label,
-			kicker: pick.kicker,
-			description: pick.description,
-			highlights: pick.highlights,
-			cta: pick.cta ?? "View card details",
-		};
-	})
-	.filter(Boolean);
-
-const formatAnnualFee = (fee?: number) => {
-	if (fee == null) return "Fee not listed";
-	if (fee === 0) return "$0";
-	return `$${fee}`;
-};
-
-const startingPoints = [
-	{ title: "Best Credit Cards for Travel", href: "/best-credit-cards/travel" },
-	{ title: "Best Credit Cards for Dining" },
-	{ title: "Best Credit Cards for Grocery" },
-	{ title: "Best No Annual Fee Credit Cards" },
-];
-
-const featuredGuides = [
-	{
-		title: "How credit card rewards work",
-		description: "Understand points, transfer partners, and redemption strategies.",
-		href: "/guides/points-rewards",
-	},
-	{
-		title: "When annual fees are worth paying",
-		description: "A practical breakdown of when premium fees justify the cost.",
-		href: "/cards/chase-sapphire-preferred/annual-fee-worth-it",
-	},
-	{
-		title: "How to choose the right credit card",
-		description: "Side-by-side comparisons to help you pick the right card for your goals.",
-		href: "/guides/compare",
-	},
-];
-
-const trustPoints = [
-	{
-		title: "Structured comparisons",
-		mobileLabel: "Structured card comparisons",
-		description:
-			"See fees, rewards, perks, and trade-offs in a clearer, more consistent format.",
-		icon: "compare",
-	},
-	{
-		title: "Editorial picks",
-		mobileLabel: "Independent editorial picks",
-		description:
-			"Best-card pages focus on fit and practical value, not just whichever card sounds biggest.",
-		icon: "edit",
-	},
-	{
-		title: "Practical knowledge",
-		mobileLabel: "Practical rewards guides",
-		description:
-			"Guides break down rewards, transfer partners, redemptions, and card strategy in a more structured, practical way.",
-		icon: "guide",
-	},
-];
+const { featuredCards, startingPoints, featuredGuides, trustPoints } =
+	await loadHomepageData();
 ---
 
 <Layout
@@ -321,14 +241,14 @@ const trustPoints = [
 			</div>
 
 			<div class="md:hidden grid gap-5">
-				{featuredCards.map(({ card, slug, label, kicker, description, highlights, cta }: any) => (
+				{featuredCards.map(({ card, slug, label, kicker, description, highlights, cta, annualFee }) => (
 					<article class="rounded-2xl border border-slate-200 bg-white p-4.5 shadow-sm">
 						<div class="mb-3.5 flex items-center justify-between gap-4">
 							<span class="inline-flex items-center rounded-full bg-cyan-50 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-cyan-700">
 								{label}
 							</span>
 							<span class="text-xs font-medium text-slate-400">
-								Annual fee · {formatAnnualFee(card.data.fees?.annual_fee)}
+								Annual fee · {annualFee}
 							</span>
 						</div>
 						<div class="flex items-start gap-4 mb-3.5">
@@ -391,15 +311,15 @@ const trustPoints = [
 			</div>
 			<div class="hidden md:block">
 				<SquareCardList
-					cards={featuredCards.map(({ card, slug, label, kicker, description, highlights, cta }: any) => ({
+					cards={featuredCards.map(({ card, slug, label, kicker, description, highlights, cta, annualFee }) => ({
 						slug,
 						title: card.data.title,
 						image: card.data.image,
 						label,
 						kicker,
 						description,
-						highlights: highlights ?? [],
-						annualFee: formatAnnualFee(card.data.fees?.annual_fee),
+						highlights,
+						annualFee,
 						cta,
 						referralUrl: card.data.referral_url ?? "#",
 					}))}

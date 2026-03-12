@@ -24,8 +24,9 @@ function toTitleCase(s: string): string {
             <ul role="list" class="space-y-2.5 md:guide-list">
                 {list.map((article) => {
                     const parts = article.id.split("/");
-                    const slugPart = parts[parts.length - 1].replace(/\.md$/, "").replace(/^\d+-/, "");
-                    const href = `/cards/${cardId}/${slugPart}`;
+                    const guideCardSlug = article.data.card_slug ?? parts[0];
+                    const guideSlug = (parts[1] ?? parts[parts.length - 1]).replace(/\.md$/, "");
+                    const href = `/cards/${guideCardSlug}/${guideSlug}`;
                     return (
                         <li>
                             <a href={href} class="block rounded-2xl border border-slate-200 px-3.5 py-3.5 transition hover:bg-slate-50 md:guide-item md:rounded-lg md:border-0 md:px-3 md:-mx-3 md:py-5 group">

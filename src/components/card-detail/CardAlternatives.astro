@@ -16,9 +16,8 @@ const { relatedCards } = Astro.props;
             {relatedCards.map((rc) => {
                 const rSlug = rc.id.split("/").pop()?.replace(/\.md$/, "") ?? rc.slug;
                 const rWo = rc.data.welcome_offer;
-                const rStats = rc.data.stats ?? {};
-                const rIntroOffer = rWo ? `${rWo.bonus?.toLocaleString?.() ?? rWo.bonus} ${rWo.currency ?? "points"}` : (rStats.intro_offer ?? "—");
-                const rAnnualFee = rc.data.fees?.annual_fee != null ? rc.data.fees.annual_fee : rStats.annual_fee;
+                const rIntroOffer = rWo ? `${rWo.bonus?.toLocaleString?.() ?? rWo.bonus} ${rWo.currency ?? "points"}` : "—";
+                const rAnnualFee = rc.data.fees?.annual_fee;
                 return (
                     <a href={`/cards/${rSlug}`} class="overflow-hidden rounded-2xl border border-slate-200 transition hover:border-slate-300 hover:bg-slate-50 md:bg-white md:rounded-lg group block">
                         <div class="h-24 w-full overflow-hidden bg-gradient-to-br from-sky-500 via-blue-700 to-slate-950 p-3.5 md:aspect-video md:bg-slate-200 md:p-0">

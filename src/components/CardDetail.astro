@@ -13,29 +13,25 @@ import ReviewSideNav from "./card-detail/ReviewSideNav.astro";
 interface Props {
     entry: any;
     cardId: string;
-    wikiArticles: any[];
+    guideArticles: any[];
     relatedCards: any[];
     Content: any;
 }
 
-const { entry, cardId, wikiArticles, relatedCards } = Astro.props;
+const { entry, cardId, guideArticles, relatedCards } = Astro.props;
 const d = entry.data;
-const stats = d.stats ?? {};
 
-const expertScore = d.expert_score ?? stats.expertScore ?? d.expertScore ?? 0;
-const annualFee =
-    d.fees?.annual_fee != null ? `$${d.fees.annual_fee}` : stats.annual_fee != null ? `$${stats.annual_fee}` : (d.annualFee ?? "—");
+const expertScore = d.expert_score ?? 0;
+const annualFee = d.fees?.annual_fee != null ? `$${d.fees.annual_fee}` : "—";
 const wo = d.welcome_offer;
-const introOffer = wo ? `${wo.bonus?.toLocaleString?.() ?? wo.bonus} ${wo.currency ?? "Points"}` : (stats.intro_offer ?? "—");
-const offerValue =
-    wo?.estimated_value != null ? `$${wo.estimated_value}` : stats["offer_value"] != null ? `$${stats["offer_value"]}` : "—";
+const introOffer = wo ? `${wo.bonus?.toLocaleString?.() ?? wo.bonus} ${wo.currency ?? "Points"}` : "—";
+const offerValue = wo?.estimated_value != null ? `$${wo.estimated_value}` : "—";
 const ftf =
     d.fees?.foreign_txn_fee != null
         ? d.fees.foreign_txn_fee === 0 ? "None" : `${d.fees.foreign_txn_fee}%`
-        : (stats.ftf ?? "—");
-const regularApr =
-    d.apr?.regular?.min != null ? "Variable" : stats.regular_apr ? "Variable" : "—";
-const subtitle = d.subtitle ?? d.subTitle;
+        : "—";
+const regularApr = d.apr?.regular?.min != null ? "Variable" : "—";
+const subtitle = d.subtitle ?? "";
 
 const rewardsRateFromEarn =
     d.rewards?.earn?.length > 0
@@ -52,7 +48,7 @@ const rewardsRateFromEarn =
                   .join(" / ") || "—";
           })()
         : null;
-const rewardsRate = rewardsRateFromEarn ?? stats.rewards_rate ?? "—";
+const rewardsRate = rewardsRateFromEarn ?? "—";
 
 const creditScoreLabel =
     typeof d.credit_score === "object" && d.credit_score?.label
@@ -72,7 +68,7 @@ const verifiedAt = (() => {
     }
 })();
 
-const applyUrl = d.applyLink ?? d.referral_url ?? "#";
+const applyUrl = d.referral_url ?? "#";
 const creditsTotal = (d.perks?.credits ?? []).reduce((s: number, c: { amount?: number }) => s + (c.amount ?? 0), 0);
 
 const navItems = [
@@ -133,7 +129,7 @@ const navItems = [
 
                 <CardCompare cardId={cardId} cardTitle={d.title} comparableSlugs={d.comparable_cards} comparableHints={d.comparable_hints} relatedCards={relatedCards} />
 
-                <CardGuides cardId={cardId} cardTitle={d.title} articles={wikiArticles} />
+                <CardGuides cardId={cardId} cardTitle={d.title} articles={guideArticles} />
 
                 <CardAlternatives relatedCards={relatedCards} />
             </main>
