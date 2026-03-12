@@ -1,0 +1,364 @@
+---
+import { getCollection } from "astro:content";
+import Layout from "../../layouts/Layout.astro";
+import WikiSidebar from "../../components/WikiSidebar.astro";
+import WikiArchive from "../../components/WikiArchive.astro";
+import CardDetail from "../../components/CardDetail.astro";
+
+export async function getStaticPaths() {
+    const wikiEntries = await getCollection("wiki");
+    const cards = await getCollection("cards");
+    const guideEntries = await getCollection("guides");
+    const guideSlugs = new Set(guideEntries.map((g) => g.id));
+    // Note: /cards/:cardSlug/:guideSlug is handled by [cardSlug]/[guideSlug].astro
+
+    // Helper: extract filename-only slug from potentially nested card entry
+    // e.g. "chase/chase-sapphire-preferred.md" → "chase-sapphire-preferred"
+    const getCardSlug = (card: any) =>
+        card.id.split("/").pop()?.replace(/\.md$/, "") ?? card.slug;
+
+    const cardPaths = cards.map((card) => {
+        const cardSlug = getCardSlug(card);
+        return {
+            params: { slug: cardSlug },
+            props: { type: "card" as const, entry: card, cardId: cardSlug },
+        };
+    });
+
+    // Discover unique cards from wiki entries
+    const wikiCardIds = [
+        ...new Set(wikiEntries.map((entry) => entry.id.split("/")[1])),
+    ];
+
+    // Note: /cards/:cardSlug/guides is handled by [cardSlug]/guides.astro (card hub page)
+    const archivePaths = wikiCardIds.flatMap((cId) => {
+        const cardWikiEntries = wikiEntries.filter((entry) => {
+            const parts = entry.id.split("/");
+            return parts[1] === cId;
+        });
+
+        const categories = [
+            ...new Set(cardWikiEntries.map((entry) => entry.id.split("/")[2])),
+        ];
+        return categories.map((catRaw) => {
+            const catSlug = catRaw.replace(/^\d+-/, "");
+            return {
+                params: { slug: `${cId}/category/${catSlug}` },
+                props: {
+                    type: "archive" as const,
+                    cardId: cId,
+                    entries: cardWikiEntries,
+                    currentCategoryRaw: catRaw,
+                },
+            };
+        });
+    });
+
+    const wikiPaths = wikiEntries
+        .map((entry) => {
+            const parts = entry.id.split("/");
+            const bank = parts[0];
+            const cardId = parts[1];
+            const categoryRaw = parts[2];
+            const filename = parts[parts.length - 1].replace(/\.md$/, "");
+            const slug = filename.replace(/^\d+-/, "");
+            const fullSlug = `${cardId}/${slug}`;
+            return { fullSlug, props: { type: "wiki" as const, entry, cardId, bank, categoryRaw } };
+        })
+        .filter(({ fullSlug }) => !guideSlugs.has(fullSlug))
+        .map(({ fullSlug, props }) => ({ params: { slug: fullSlug }, props }));
+
+    return [...cardPaths, ...archivePaths, ...wikiPaths];
+}
+
+interface WikiProps {
+    type: "wiki";
+    entry: any;
+    cardId: string;
+    bank: string;
+    categoryRaw: string;
+    currentCategoryRaw?: string;
+    entries?: any[];
+}
+
+interface ArchiveProps {
+    type: "archive";
+    cardId: string;
+    entries: any[];
+    currentCategoryRaw?: string;
+    entry?: any;
+    bank?: string;
+    categoryRaw?: string;
+}
+
+interface CardProps {
+    type: "card";
+    entry: any;
+    cardId: string;
+    entries?: any[];
+    bank?: string;
+    categoryRaw?: string;
+    currentCategoryRaw?: string;
+}
+
+type Props = WikiProps | ArchiveProps | CardProps;
+
+const { type, entry, cardId, entries, bank, categoryRaw, currentCategoryRaw } =
+    Astro.props as Props;
+
+const card =
+    type === "wiki" || type === "archive"
+        ? (await getCollection("cards")).find(
+              (c) =>
+                  (c.id.split("/").pop()?.replace(/\.md$/, "") ?? c.slug) ===
+                  cardId,
+          )
+        : entry;
+
+// Helper to infer issuer from folder name when not set in frontmatter
+const getIssuer = (cardEntry: any): string => {
+    if (cardEntry?.data?.issuer) return cardEntry.data.issuer;
+    const parts = cardEntry?.id?.split("/") ?? [];
+    // If nested (e.g. "chase/csp.md"), folder is the issuer
+    return parts.length > 1
+        ? parts[parts.length - 2]
+              .replace(/-/g, " ")
+              .replace(/\b\w/g, (c: string) => c.toUpperCase())
+        : "";
+};
+const cardIssuer = getIssuer(card ?? entry);
+
+// Fetch related cards (from comparable_cards list or same issuer)
+const allCards = await getCollection("cards");
+const relatedCardSlugs: string[] =
+    type === "card"
+        ? (entry.data.comparable_cards ?? [])
+        : (card?.data?.comparable_cards ?? []);
+const relatedCards = allCards.filter((c) => {
+    const cSlug = c.id.split("/").pop()?.replace(/\.md$/, "") ?? c.slug;
+    return relatedCardSlugs.includes(cSlug) && cSlug !== cardId;
+});
+
+const { Content } = type === "wiki" ? await entry.render() : { Content: null };
+const { Content: CardContent } =
+    type === "card" ? await entry.render() : { Content: null };
+
+// Fetch wiki articles for this card (for Wiki Intelligence sidebar)
+const allWiki = await getCollection("wiki");
+const cardWikiArticles = allWiki
+    .filter((e) => e.id.split("/")[1] === cardId)
+    .slice(0, 8);
+
+const toTitleCase = (str: string) =>
+    str
+        .split(" ")
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+        .join(" ");
+const cleanLabel = (label: string) =>
+    label.replace(/^\d+-/, "").replace(/-/g, " ");
+
+// Build correct breadcrumbs per page type
+const breadcrumbs: { label: string; href: string }[] = [];
+
+if (type === "card") {
+    // Card detail: Home / Cards / Card Name
+    breadcrumbs.push({ label: "Cards", href: "/cards" });
+    breadcrumbs.push({ label: entry.data.title, href: "#" });
+} else {
+    // Wiki article or category: Cards / Card Name / [Category /] Article
+    breadcrumbs.push({ label: "Cards", href: "/cards" });
+    if (cardId) {
+        // find the card entry title if possible, fallback to cleaned id
+        breadcrumbs.push({
+            label: toTitleCase(cleanLabel(cardId)),
+            href: `/cards/${cardId}`,
+        });
+    }
+    // category crumb for archive/category pages only
+    if (type !== "wiki") {
+        const activeCategory = currentCategoryRaw || categoryRaw;
+        if (activeCategory) {
+            breadcrumbs.push({
+                label: toTitleCase(cleanLabel(activeCategory)),
+                href: `/cards/${cardId}/category/${activeCategory.replace(/^\d+-/, "")}`,
+            });
+        }
+    }
+    // article title as last crumb
+    if (type === "wiki" && entry) {
+        breadcrumbs.push({ label: entry.data.title, href: "#" });
+    }
+}
+
+// Generate JSON-LD for SEO
+const now = new Date().toISOString();
+const jsonLd =
+    type === "card"
+        ? {
+              "@context": "https://schema.org",
+              "@type": "FinancialProduct",
+              name: entry.data.title,
+              description: entry.data.description ?? entry.data.subtitle ?? entry.data.subTitle ?? "",
+              url: Astro.url.toString(),
+              dateModified: now,
+              provider: {
+                  "@type": "Organization",
+                  name: entry.data.issuer ?? "Unknown Issuer",
+              },
+          }
+        : {
+              "@context": "https://schema.org",
+              "@type": "BreadcrumbList",
+              dateModified: now,
+              itemListElement: breadcrumbs.map((crumb, index) => ({
+                  "@type": "ListItem",
+                  position: index + 1,
+                  name: crumb.label,
+                  item: new URL(crumb.href, Astro.url).toString(),
+              })),
+          };
+---
+
+<Layout
+    title={type === "wiki"
+        ? `${entry.data.title} | ValueCard.AI`
+        : type === "card"
+          ? `${entry.data.title} | Valuecard.AI`
+          : type === "guide"
+            ? `${entry.data.title} | ValueCard.AI`
+            : `${cardId} Guides | ValueCard.AI`}
+    description={type === "wiki"
+        ? entry.data.description
+        : type === "card"
+          ? (entry.data.description ?? entry.data.subtitle ?? entry.data.subTitle ?? "")
+          : `Guides and strategies for ${cardId}`}
+>
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <div class="bg-slate-50 min-h-screen">
+        <nav class="sticky top-0 z-40 bg-slate-50/95 backdrop-blur-xl" class:list={[type === "card" && "hidden md:block"]}>
+            <div class="max-w-7xl mx-auto px-3 py-2 md:px-6">
+                <div
+                    class="flex items-center gap-1 text-[10px] font-normal uppercase tracking-[0.2em] text-slate-400"
+                >
+                    {
+                        breadcrumbs.map((crumb, index) => (
+                            <>
+                                {index > 0 && (
+                                    <span class="text-slate-300 mx-1">/</span>
+                                )}
+                                <a
+                                    href={crumb.href}
+                                    class={
+                                        index === breadcrumbs.length - 1
+                                            ? "text-cyan-600"
+                                            : "hover:text-slate-700 transition-colors"
+                                    }
+                                >
+                                    {crumb.label}
+                                </a>
+                            </>
+                        ))
+                    }
+                </div>
+            </div>
+        </nav>
+
+        <div class={`max-w-7xl mx-auto ${type === "card" ? "px-3 py-4 md:px-6 md:py-4" : "px-6 py-3 lg:py-4"}`}>
+            {
+                type === "archive" ? (
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+                        <aside class="lg:col-span-3 space-y-12 shrink-0">
+                            {cardId && (
+                                <WikiSidebar
+                                    cardId={cardId}
+                                    isArchive={true}
+                                    currentCategoryRaw={currentCategoryRaw}
+                                />
+                            )}
+                        </aside>
+                        <main class="lg:col-span-9">
+                            <WikiArchive
+                                cardId={cardId}
+                                entries={entries || []}
+                                currentCategoryRaw={currentCategoryRaw}
+                            />
+                        </main>
+                    </div>
+                ) : type === "card" ? (
+                    <CardDetail
+                        entry={entry}
+                        cardId={cardId}
+                        wikiArticles={cardWikiArticles}
+                        relatedCards={relatedCards}
+                        Content={CardContent}
+                    />
+                ) : (
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-start">
+                        {/* Sidebar — transparent on gray background */}
+                        <aside class="lg:col-span-3 space-y-6 shrink-0 pt-8">
+                            {cardId && entry && (
+                                <WikiSidebar
+                                    currentEntry={entry}
+                                    cardId={cardId}
+                                />
+                            )}
+                        </aside>
+
+                        {/* White Island Content */}
+                        <main class="lg:col-span-9">
+                            <div class="bg-white border border-slate-100 rounded-sm px-10 py-10">
+                                {/* Title Block */}
+                                <h1 class="text-4xl font-bold tracking-tight text-slate-900 mb-4 leading-tight">
+                                    {entry.data.title}
+                                </h1>
+                                {entry.data.description && (
+                                    <p class="text-base text-slate-500 leading-relaxed mb-10 border-b border-slate-100 pb-8">
+                                        {entry.data.description}
+                                    </p>
+                                )}
+
+                                {/* Article Body */}
+                                <article
+                                    class="prose prose-slate max-w-3xl
+                                    prose-h2:text-2xl prose-h2:font-semibold prose-h2:text-slate-800 prose-h2:not-italic prose-h2:border-l-4 prose-h2:border-cyan-500 prose-h2:pl-4 prose-h2:my-10
+                                    prose-h3:text-xl prose-h3:font-semibold prose-h3:text-slate-700 prose-h3:not-italic prose-h3:mt-8
+                                    prose-h4:text-base prose-h4:font-semibold prose-h4:text-slate-700 prose-h4:not-italic
+                                    prose-p:text-slate-700 prose-p:leading-relaxed prose-p:text-base
+                                    prose-a:text-cyan-600 prose-a:no-underline hover:prose-a:underline
+                                    prose-strong:text-slate-900
+                                    prose-ul:text-slate-700 prose-ol:text-slate-700
+                                    prose-li:leading-relaxed
+                                    prose-blockquote:border-l-4 prose-blockquote:border-cyan-500 prose-blockquote:bg-slate-50 prose-blockquote:rounded-r-sm prose-blockquote:py-2
+                                    prose-img:rounded-sm prose-img:shadow-sm prose-img:border prose-img:border-slate-100
+                                "
+                                >
+                                    {Content && <Content />}
+                                </article>
+
+                                {/* Article Navigation */}
+                                <div class="mt-16 pt-8 border-t border-slate-100 grid grid-cols-2 gap-8">
+                                    <a href="#" class="group">
+                                        <span class="text-[10px] font-medium text-slate-400 uppercase tracking-widest block mb-1">
+                                            Previous
+                                        </span>
+                                        <span class="text-base font-semibold text-slate-800 group-hover:text-cyan-600 transition-colors">
+                                            Tax Efficiency Overview
+                                        </span>
+                                    </a>
+                                    <a href="#" class="group text-right">
+                                        <span class="text-[10px] font-medium text-slate-400 uppercase tracking-widest block mb-1">
+                                            Next
+                                        </span>
+                                        <span class="text-base font-semibold text-slate-800 group-hover:text-cyan-600 transition-colors">
+                                            Business Structure Setup
+                                        </span>
+                                    </a>
+                                </div>
+                            </div>
+                        </main>
+                    </div>
+                )
+            }
+        </div>
+    </div>
+</Layout>

@@ -1,0 +1,57 @@
+---
+title: "Best Credit Cards for Travel"
+subtitle: "Top cards for flights, hotels, flexible travel rewards, and premium travel perks."
+last_updated: "2026-03-06"
+updated_note: "Updated regularly. Cards are selected based on rewards, fees, perks, and overall value."
+quick_picks:
+  - card: "chase-sapphire-preferred"
+    label: "Best overall"
+    blurb: "Travel rewards, transfer partners, and protections."
+  - card: "chase-sapphire-reserve"
+    label: "Best premium option"
+    blurb: "Lounge access, credits, and premium perks."
+  - card: "chase-freedom-unlimited"
+    label: "Best value option"
+    blurb: "No annual fee, solid travel and everyday earning."
+full_recommendations:
+  - card: "chase-sapphire-preferred"
+    verdict: "Great value for travelers who want transfer partners and strong protections without paying a premium annual fee."
+    highlights:
+      - "60k points welcome offer"
+      - "5x travel portal, 3x dining"
+      - "No foreign transaction fee"
+  - card: "chase-sapphire-reserve"
+    verdict: "Best for premium travelers who will fully use lounge access, travel credits, and higher-end travel benefits."
+    highlights:
+      - "125k points welcome offer"
+      - "8x travel portal, 4x direct flights and hotels"
+      - "$300 annual travel credit and lounge access"
+  - card: "chase-freedom-unlimited"
+    verdict: "A strong lower-cost option for readers who want flexible Chase points and solid everyday earning alongside travel redemptions."
+    highlights:
+      - "60k points welcome offer"
+      - "5x travel portal, 3x dining"
+      - "No foreign transaction fee"
+how_we_chose:
+  - "Excellent rewards on travel spend"
+  - "Valuable transfer partners and redemption flexibility"
+  - "Solid travel protections, including trip insurance and lounge access where relevant"
+  - "Annual fee compared to the real value of benefits"
+  - "Overall flexibility and cardholder perks"
+faqs:
+  - question: "What is the best travel credit card overall?"
+    answer: "For most people, the best overall travel card balances a manageable annual fee with strong earning rates, flexible transfer partners, and benefits you will actually use. In this list, the strongest overall option is usually the card that delivers reliable value both in year one and after the welcome offer is gone."
+  - question: "Is a premium travel card worth the annual fee?"
+    answer: "A premium travel card is only worth it if you consistently use the credits, lounge access, and travel protections that offset the fee. If you travel only a few times a year, a lower-fee card often delivers better net value."
+  - question: "Are travel cards better than cash back cards?"
+    answer: "Travel cards can deliver higher upside if you use transfer partners and redeem strategically. Cash back cards are simpler and more predictable. The better choice depends on whether you value simplicity or maximum redemption value."
+  - question: "Which travel cards have no foreign transaction fee?"
+    answer: "Strong travel cards generally waive foreign transaction fees, since international usability is part of their value proposition. It is still worth checking each card individually, especially when comparing lower-fee options."
+related_pages:
+  - title: "Best Credit Cards for Dining"
+    slug: "dining"
+  - title: "Best Credit Cards for Grocery"
+    slug: "grocery"
+  - title: "Best No Annual Fee Credit Cards"
+    slug: "no-annual-fee"
+---

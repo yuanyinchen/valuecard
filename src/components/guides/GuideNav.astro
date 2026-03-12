@@ -1,0 +1,26 @@
+---
+interface Props {
+  currentId?: string;
+  items: Array<{ id: string; title: string; href: string }>;
+}
+const { currentId, items } = Astro.props;
+---
+
+<nav class="guide-nav space-y-0.5" aria-label="Guides navigation">
+  {items.map((item) => {
+    const isActive = item.id === currentId;
+    return (
+      <a
+        href={item.href}
+        class:list={[
+          "guide-nav-item block rounded-lg px-3 py-2.5 text-[14px] font-medium transition-colors",
+          isActive
+            ? "bg-slate-100 text-slate-900 border-l-2 border-cyan-500 -ml-px pl-[11px]"
+            : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
+        ]}
+      >
+        {item.title}
+      </a>
+    );
+  })}
+</nav>

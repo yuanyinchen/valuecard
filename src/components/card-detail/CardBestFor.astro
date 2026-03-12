@@ -1,0 +1,34 @@
+---
+interface Props {
+    bestFor: string[];
+}
+const { bestFor } = Astro.props;
+const list = bestFor ?? [];
+
+// Map label keywords to emoji for persona pill cards (Travelers, Dining, Hotel, Beginners, etc.)
+function iconFor(label: string): string {
+    const s = label.toLowerCase();
+    if (s.includes("travel") || s.includes("fly") || s.includes("flight")) return "✈️";
+    if (s.includes("hotel") || s.includes("stay") || s.includes("stay/year")) return "🏨";
+    if (s.includes("dining") || s.includes("restaurant") || s.includes("food") || s.includes("spend")) return "🍽️";
+    if (s.includes("transfer") || s.includes("partner")) return "🔄";
+    if (s.includes("beginner") || s.includes("new to")) return "🧠";
+    if (s.includes("point") || s.includes("hyatt") || s.includes("loyal")) return "🎯";
+    if (s.includes("high")) return "💳";
+    return "✓";
+}
+---
+
+{list.length > 0 && (
+    <section id="best-for" class="bg-white border border-slate-200 rounded-lg p-6 sm:p-7" aria-label="Best for">
+        <h2 class="text-[16px] font-bold text-[#101828] leading-tight mb-5">Best for</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {list.map((b: string) => (
+                <span class="inline-flex items-center gap-2.5 rounded-full bg-slate-50 border border-slate-200 px-4 py-2.5 text-base font-semibold leading-5 text-[#344054] transition-colors hover:bg-slate-100">
+                    <span class="text-base leading-none shrink-0" aria-hidden="true">{iconFor(b)}</span>
+                    <span>{b}</span>
+                </span>
+            ))}
+        </div>
+    </section>
+)}

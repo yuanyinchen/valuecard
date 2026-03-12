@@ -1,0 +1,17 @@
+{
+  "name": "md-frontmatter-yaml",
+  "displayName": "Markdown Frontmatter YAML 高亮",
+  "description": "为 .md 文件开头的 YAML frontmatter (--- ... ---) 提供语法高亮",
+  "version": "0.0.1",
+  "publisher": "local",
+  "engines": { "vscode": "^1.74.0" },
+  "contributes": {
+    "grammars": [
+      {
+        "path": "./syntaxes/frontmatter-injection.json",
+        "scopeName": "frontmatter.yaml.injection",
+        "injectTo": ["source.markdown"]
+      }
+    ]
+  }
+}

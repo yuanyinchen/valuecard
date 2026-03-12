@@ -1,0 +1,32 @@
+---
+interface Props {
+  label: string;
+  description?: string;
+  guides: Array<{ title: string; description?: string; href: string }>;
+}
+const { label, description, guides } = Astro.props;
+---
+
+<div class="guide-topic-group rounded-[22px] border border-slate-200 bg-slate-50/60 p-5">
+  <div class="text-lg font-semibold tracking-tight text-slate-950">{label}</div>
+  {description && (
+    <p class="mt-2 text-sm leading-6 text-slate-600">{description}</p>
+  )}
+  <div class="mt-4 space-y-3">
+    {guides.length > 0 ? (
+      guides.map((g) => (
+        <a
+          href={g.href}
+          class="flex items-center justify-between gap-4 rounded-xl px-3 py-3 bg-white border border-slate-200 hover:bg-slate-50 transition group block"
+        >
+          <span class="text-sm font-medium text-slate-800 group-hover:text-sky-600 transition-colors">{g.title}</span>
+          <span class="text-slate-300">→</span>
+        </a>
+      ))
+    ) : (
+      <div class="rounded-xl px-3 py-3 bg-white border border-slate-200 text-sm text-slate-500">
+        No guides in this category yet.
+      </div>
+    )}
+  </div>
+</div>

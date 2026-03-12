@@ -1,0 +1,89 @@
+---
+import { Image } from "astro:assets";
+
+export interface Props {
+  cards: Array<{
+    slug: string;
+    title: string;
+    bank: string;
+    expertScore: number;
+    image: unknown;
+    welcomeBonus: string;
+    annualFee: string;
+    badge: string;
+    referralUrl: string;
+    /** Optional: show ranking number (e.g. #1, #2) */
+    rank?: number;
+  }>;
+  cardHrefBase?: string;
+  /** Optional: for filtering, pass object with bank, creditScore, rewardsType, annualFee, welcomeOffer, quickCategories, expertScore, title, searchText */
+  getFilterData?: (card: any) => Record<string, string>;
+}
+
+const { cards, cardHrefBase = "/cards", getFilterData } = Astro.props;
+---
+
+<div class="space-y-4">
+  {cards.map((card) => {
+    const cardHref = `${cardHrefBase}/${card.slug}`;
+    const fd = getFilterData ? getFilterData(card) : null;
+    const expertDisplay = card.expertScore >= 10 ? (card.expertScore / 10).toFixed(1) : String(card.expertScore);
+    return (
+      <article
+        data-card-item
+        data-bank={fd?.bank ?? card.bank}
+        data-credit-score={fd?.creditScore}
+        data-rewards-type={fd?.rewardsType}
+        data-annual-fee={fd?.annualFee}
+        data-welcome-offer={fd?.welcomeOffer}
+        data-quick-categories={fd?.quickCategories}
+        data-expert-score={fd?.expertScore ?? String(card.expertScore)}
+        data-title={fd?.title ?? card.title.toLowerCase()}
+        data-search={fd?.searchText}
+        class="rounded-[28px] border border-slate-200 bg-white p-4 shadow-sm"
+      >
+        {card.rank != null && (
+          <div class="mb-3 text-[11px] font-semibold text-slate-500">#{card.rank}</div>
+        )}
+        <div class="flex gap-3">
+          <a href={cardHref} class="h-14 w-[4.5rem] shrink-0 overflow-hidden rounded-2xl bg-slate-200">
+            {typeof card.image === "object" && card.image != null ? (
+              <Image src={card.image as import("astro").ImageMetadata} alt={card.title} width={72} height={56} class="h-full w-full object-cover" />
+            ) : (
+              <img src={(card.image as string) || ""} alt={card.title} class="h-full w-full object-cover" />
+            )}
+          </a>
+          <div class="min-w-0 flex-1">
+            <h3 class="text-lg font-bold tracking-tight text-slate-950">
+              <a href={cardHref} class="hover:text-cyan-600">{card.title}</a>
+            </h3>
+            <p class="text-sm text-slate-500">by {card.bank}</p>
+            <p class="mt-1 text-sm font-semibold text-amber-600">★ {expertDisplay} Expert Rating</p>
+          </div>
+        </div>
+
+        <div class="mt-4 grid grid-cols-2 gap-4 text-sm">
+          <div>
+            <div class="text-slate-500">Bonus</div>
+            <div class="mt-1 font-semibold text-slate-900">{card.welcomeBonus}</div>
+          </div>
+          <div>
+            <div class="text-slate-500">Annual fee</div>
+            <div class="mt-1 font-semibold text-slate-900">{card.annualFee}</div>
+          </div>
+        </div>
+
+        <p class="mt-4 text-sm text-slate-600">{card.badge}</p>
+
+        <div class="mt-4 flex gap-2">
+          <a href={card.referralUrl} class="flex-1 rounded-2xl bg-cyan-500 px-4 py-3 text-sm font-semibold text-white text-center transition hover:bg-cyan-600">
+            Apply Now
+          </a>
+          <a href={cardHref} class="rounded-2xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+            Read Review →
+          </a>
+        </div>
+      </article>
+    );
+  })}
+</div>

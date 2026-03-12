@@ -1,0 +1,52 @@
+---
+import { Image } from "astro:assets";
+interface Props {
+    relatedCards: Array<{ id: string; slug?: string; data: any }>;
+}
+const { relatedCards } = Astro.props;
+---
+
+<section id="best-alternatives" class="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm md:rounded-none md:border-0 md:shadow-none scroll-mt-24">
+    <div class="border-b border-slate-200 px-4 py-4 md:border-0 md:px-0 md:py-0 md:mb-5">
+        <h2 class="text-[24px] md:text-[16px] font-bold tracking-tight text-slate-950 leading-tight">Best Alternatives</h2>
+        <p class="mt-1 text-[13px] leading-6 text-slate-500 md:text-sm md:font-medium md:text-[#667085] md:mt-0 md:mb-5">Other cards worth considering if this one may not be the best fit.</p>
+    </div>
+    {relatedCards.length > 0 ? (
+        <div class="grid grid-cols-1 gap-3 p-4 md:gap-4 md:p-0 sm:grid-cols-2 lg:grid-cols-3">
+            {relatedCards.map((rc) => {
+                const rSlug = rc.id.split("/").pop()?.replace(/\.md$/, "") ?? rc.slug;
+                const rWo = rc.data.welcome_offer;
+                const rStats = rc.data.stats ?? {};
+                const rIntroOffer = rWo ? `${rWo.bonus?.toLocaleString?.() ?? rWo.bonus} ${rWo.currency ?? "points"}` : (rStats.intro_offer ?? "—");
+                const rAnnualFee = rc.data.fees?.annual_fee != null ? rc.data.fees.annual_fee : rStats.annual_fee;
+                return (
+                    <a href={`/cards/${rSlug}`} class="overflow-hidden rounded-2xl border border-slate-200 transition hover:border-slate-300 hover:bg-slate-50 md:bg-white md:rounded-lg group block">
+                        <div class="h-24 w-full overflow-hidden bg-gradient-to-br from-sky-500 via-blue-700 to-slate-950 p-3.5 md:aspect-video md:bg-slate-200 md:p-0">
+                            <div class="h-full w-[104px] rounded-xl overflow-hidden border border-white/20 md:w-full md:h-full md:border-0">
+                                {typeof rc.data.image === "object" ? (
+                                    <Image src={rc.data.image} alt={rc.data.title} width={400} height={250} class="w-full h-full object-cover opacity-95 md:group-hover:scale-[1.02] transition-transform duration-300" />
+                                ) : (
+                                    <img src={rc.data.image} alt={rc.data.title} class="w-full h-full object-cover opacity-95 md:group-hover:scale-[1.02] transition-transform duration-300" style="background: linear-gradient(90deg, white 50%, #38bdf8 50%)" onerror="this.src='https://placehold.co/400x250/1e293b/white?text=Card'" />
+                                )}
+                            </div>
+                        </div>
+                        <div class="p-3.5 md:px-4 md:py-3">
+                            <h3 class="text-[16px] font-bold leading-6 text-slate-950 md:text-base md:leading-snug mb-1">{rc.data.title}</h3>
+                            <div class="mt-2.5 space-y-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                                {rIntroOffer && rIntroOffer !== "—" && (
+                                    <div>Intro Bonus: <span class="text-slate-950">{rIntroOffer}</span></div>
+                                )}
+                                <div>Annual Fee: <span class="text-slate-950">{rAnnualFee != null ? `$${rAnnualFee}` : "—"}</span></div>
+                            </div>
+                            <div class="mt-2.5 border-t border-slate-100 pt-2.5 text-[12px] font-medium text-cyan-600 md:mt-2 md:pt-2 md:border-t">
+                                <span class="group-hover:underline">View Review →</span>
+                            </div>
+                        </div>
+                    </a>
+                );
+            })}
+        </div>
+    ) : (
+        <p class="text-sm text-slate-500">No alternatives listed yet.</p>
+    )}
+</section>

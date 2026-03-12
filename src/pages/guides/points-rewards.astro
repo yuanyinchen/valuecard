@@ -1,0 +1,99 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import GuidesHero from "../../components/guides/GuidesHero.astro";
+import GuideNav from "../../components/guides/GuideNav.astro";
+import GuideTabNav from "../../components/guides/GuideTabNav.astro";
+import GuideSectionCard from "../../components/guides/GuideSectionCard.astro";
+import GuideHubBadge from "../../components/guides/GuideHubBadge.astro";
+import { GUIDE_CATEGORIES, POINTS_PROGRAMS, POINTS_HUBS, GUIDES_DIRECTORY_ISSUERS } from "../../data/guides";
+import type { PointsProgram } from "../../data/guides";
+
+const url = new URL(Astro.url);
+const programParam = (url.searchParams.get("program") as PointsProgram) || "ultimate-rewards";
+const hub = POINTS_HUBS[programParam] ?? POINTS_HUBS["ultimate-rewards"];
+
+const navItems = GUIDE_CATEGORIES.map((c) => ({
+  id: c.id,
+  title: c.title,
+  href: c.href,
+}));
+
+const tabs = POINTS_PROGRAMS.map((p) => ({
+  id: p.id,
+  name: p.name,
+  active: p.id === programParam,
+}));
+---
+
+<Layout
+  title="Points & Rewards | Guides | ValueCard.AI"
+  description="Understand Chase Ultimate Rewards, Amex Membership Rewards, and other points programs."
+>
+  <div class="min-h-screen bg-slate-50">
+    <GuidesHero
+      title="Points & Rewards"
+      description="Understand points programs, transfer partners, and redemption strategies—organized by program, not by bank."
+    />
+
+    <div class="max-w-7xl mx-auto px-6 py-12 lg:py-16">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
+        <aside class="lg:col-span-3 shrink-0">
+          <div class="lg:sticky lg:top-28">
+            <span class="text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400 block mb-4">
+              Browse by topic
+            </span>
+            <GuideNav items={navItems} currentId="points-rewards" />
+          </div>
+        </aside>
+
+        <main class="lg:col-span-9 space-y-10">
+          <section>
+            <span class="text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400 block mb-4">
+              Points program
+            </span>
+            <GuideTabNav tabs={tabs} baseHref="/guides/points-rewards" />
+          </section>
+
+          <section class="space-y-8">
+            {hub.issuer && (() => {
+              const issuerEntry = GUIDES_DIRECTORY_ISSUERS.find((i) => i.name === hub.issuer);
+              const issuerHref = issuerEntry ? `/cards/${issuerEntry.id}` : "/guides";
+              return (
+              <div class="flex items-center gap-3">
+                <span class="text-[11px] font-bold uppercase tracking-[0.1em] text-slate-400">Issuer hub</span>
+                <GuideHubBadge label={`${hub.issuer} guides`} href={issuerHref} />
+              </div>
+            );})()}
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {hub.groups
+                .filter((g) => g.guides.length > 0)
+                .map((group) => (
+                  <GuideSectionCard
+                    label={group.label}
+                    guides={group.guides.map((g) => ({
+                      title: g.title,
+                      description: g.description,
+                      href: g.href,
+                    }))}
+                  />
+                ))}
+            </div>
+
+            {hub.groups.every((g) => g.guides.length === 0) && hub.id !== "ultimate-rewards" && (
+              <div class="rounded-xl border border-slate-200/80 bg-white p-8 text-center">
+                <p class="text-slate-500 text-[15px]">Guides for {hub.name} are coming soon.</p>
+                <a
+                  href="/guides/points-rewards?program=ultimate-rewards"
+                  class="inline-block mt-4 text-[14px] font-medium text-cyan-600 hover:underline"
+                >
+                  Browse Ultimate Rewards guides →
+                </a>
+              </div>
+            )}
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>
+</Layout>

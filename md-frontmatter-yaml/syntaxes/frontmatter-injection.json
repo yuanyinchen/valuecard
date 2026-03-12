@@ -1,0 +1,71 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "scopeName": "frontmatter.yaml.injection",
+  "injectionSelector": "L:source.markdown",
+  "patterns": [
+    {
+      "begin": "(^)(---)(\\s*)(\\n)",
+      "end": "(\\n)(---)(\\s*)(\\n)",
+      "beginCaptures": {
+        "2": { "name": "punctuation.definition.frontmatter.begin" }
+      },
+      "endCaptures": {
+        "2": { "name": "punctuation.definition.frontmatter.end" }
+      },
+      "contentName": "source.yaml",
+      "patterns": [
+        { "include": "#key" },
+        { "include": "#list-marker" },
+        { "include": "#string-double" },
+        { "include": "#string-single" },
+        { "include": "#number" },
+        { "include": "#constant" },
+        { "include": "#comment" }
+      ]
+    }
+  ],
+  "repository": {
+    "key": {
+      "match": "([a-zA-Z_][a-zA-Z0-9_-]*)(\\s*)(:)(\\s*)",
+      "captures": {
+        "1": { "name": "entity.name.tag.yaml" },
+        "3": { "name": "punctuation.separator.key-value.yaml" }
+      }
+    },
+    "string-double": {
+      "begin": "\"",
+      "end": "\"",
+      "name": "string.quoted.double.yaml",
+      "patterns": [
+        { "include": "#escape" }
+      ]
+    },
+    "string-single": {
+      "begin": "'",
+      "end": "'",
+      "name": "string.quoted.single.yaml"
+    },
+    "number": {
+      "match": "-?[0-9]+\\.?[0-9]*",
+      "name": "constant.numeric.yaml"
+    },
+    "constant": {
+      "match": "\\b(true|false|null)\\b",
+      "name": "constant.language.yaml"
+    },
+    "list-marker": {
+      "match": "(\\s*)(-)(\\s+)",
+      "captures": {
+        "2": { "name": "punctuation.definition.list.begin.yaml" }
+      }
+    },
+    "comment": {
+      "match": "#.*$",
+      "name": "comment.line.number-sign.yaml"
+    },
+    "escape": {
+      "match": "\\\\.",
+      "name": "constant.character.escape.yaml"
+    }
+  }
+}

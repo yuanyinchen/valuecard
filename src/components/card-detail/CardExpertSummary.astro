@@ -1,0 +1,29 @@
+---
+interface Props {
+  expertSummary?: string;
+  cardTitle: string;
+  subtitle?: string;
+}
+const { expertSummary, cardTitle, subtitle } = Astro.props;
+const paragraphs = expertSummary?.trim() ? expertSummary.split(/\n\n+/).filter(Boolean) : [];
+const hasContent = paragraphs.length > 0 || subtitle;
+---
+
+<section id="expert-summary" class="bg-white border border-slate-200 rounded-[28px] md:rounded-lg overflow-hidden shadow-sm md:shadow-none scroll-mt-24" aria-label="Expert Summary">
+  <div class="mb-3 p-4 md:flex md:items-baseline md:justify-between md:gap-4 md:px-6 md:py-4 md:border-b md:border-slate-200">
+    <h2 class="text-[24px] md:text-[16px] font-bold tracking-tight text-slate-950 leading-tight">Expert Summary</h2>
+    <span class="hidden md:inline text-[10px] font-medium uppercase tracking-wider text-[#98A2B3] shrink-0">Editorial take</span>
+  </div>
+  <div class="relative px-4 pb-4 md:pl-8 md:pr-7 md:py-7">
+    <div class="hidden md:block absolute left-0 top-6 bottom-6 w-0.5 bg-cyan-400/80 rounded-r" aria-hidden="true"></div>
+    <div class="prose prose-slate max-w-[80ch] [&_p]:text-[15px] [&_p]:font-medium [&_p]:leading-[1.6] [&_p]:mb-4 [&_p:last-child]:mb-0">
+      {paragraphs.length > 0 ? (
+        paragraphs.map((p) => <p style="color: #2D3748">{p}</p>)
+      ) : subtitle ? (
+        <p style="color: #2D3748">{subtitle}</p>
+      ) : (
+        <p style="color: #2D3748">Expert summary for this card is coming soon.</p>
+      )}
+    </div>
+  </div>
+</section>

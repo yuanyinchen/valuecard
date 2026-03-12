@@ -1,0 +1,157 @@
+---
+import Layout from "../layouts/Layout.astro";
+const lastUpdated = "March 2026";
+---
+
+<Layout
+    title="Privacy Policy"
+    description="Valuecard.AI Privacy Policy — how we collect, use, and protect your data."
+>
+    <!-- Hero -->
+    <section class="bg-white border-b border-slate-200">
+        <div class="max-w-3xl mx-auto px-6 py-16">
+            <h1 class="text-4xl font-black tracking-tighter text-slate-900 mb-4">Privacy Policy</h1>
+            <p class="text-sm text-slate-400">Last updated: {lastUpdated}</p>
+        </div>
+    </section>
+
+    <!-- Content -->
+    <section class="max-w-3xl mx-auto px-6 py-20 space-y-14">
+
+        <div>
+            <p class="text-slate-600 leading-relaxed">
+                Valuecard.AI ("we," "us," or "our") is committed to protecting your privacy. This Privacy Policy explains what information we collect when you visit our website, how we use it, and your rights with respect to that information. By using this site, you agree to the practices described in this policy.
+            </p>
+        </div>
+
+        <div class="space-y-8">
+
+            <div>
+                <h2 class="text-lg font-black text-slate-900 tracking-tight mb-3">1. Information We Collect</h2>
+                <p class="text-slate-600 leading-relaxed text-sm mb-4">We collect two types of information:</p>
+                <div class="space-y-4">
+                    <div class="border border-slate-200 rounded-lg p-5 bg-slate-50/60">
+                        <p class="text-sm font-bold text-slate-900 mb-1">Information you provide</p>
+                        <p class="text-sm text-slate-500 leading-relaxed">If you contact us via email or sign up for updates, we collect the information you voluntarily provide, such as your name and email address.</p>
+                    </div>
+                    <div class="border border-slate-200 rounded-lg p-5 bg-slate-50/60">
+                        <p class="text-sm font-bold text-slate-900 mb-1">Information collected automatically</p>
+                        <p class="text-sm text-slate-500 leading-relaxed">When you visit our site, we may automatically collect technical information including your IP address, browser type, operating system, referring URLs, pages viewed, and time spent on pages. This data is collected via cookies and analytics tools.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <h2 class="text-lg font-black text-slate-900 tracking-tight mb-3">2. How We Use Your Information</h2>
+                <p class="text-slate-600 leading-relaxed text-sm mb-3">We use the information we collect to:</p>
+                <ul class="space-y-2 text-sm text-slate-600">
+                    {[
+                        "Analyze site traffic and understand how visitors interact with our content",
+                        "Improve the accuracy, relevance, and usability of our card reviews and tools",
+                        "Respond to inquiries you send to us directly",
+                        "Comply with legal obligations",
+                    ].map(item => (
+                        <li class="flex items-start gap-2">
+                            <svg class="w-4 h-4 text-cyan-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+                            <span class="leading-relaxed">{item}</span>
+                        </li>
+                    ))}
+                </ul>
+                <p class="text-slate-600 leading-relaxed text-sm mt-4">
+                    We do not sell, rent, or trade your personal information to third parties.
+                </p>
+            </div>
+
+            <div>
+                <h2 class="text-lg font-black text-slate-900 tracking-tight mb-3">3. Cookies</h2>
+                <p class="text-slate-600 leading-relaxed text-sm">
+                    We use cookies — small text files stored in your browser — to collect analytics data and track affiliate link performance. Cookies help us understand which pages are most useful and how visitors navigate the site. You can disable cookies in your browser settings at any time; however, some features of this site may not function correctly without them.
+                </p>
+                <p class="text-slate-600 leading-relaxed text-sm mt-3">
+                    Affiliate link clicks may be tracked by our affiliate network partners using cookies. These cookies allow them to attribute sign-up credit accurately.
+                </p>
+            </div>
+
+            <div>
+                <h2 class="text-lg font-black text-slate-900 tracking-tight mb-3">4. Third-Party Services</h2>
+                <p class="text-slate-600 leading-relaxed text-sm mb-4">We use the following third-party services, which may collect data under their own privacy policies:</p>
+                <div class="border border-slate-200 rounded-lg overflow-hidden text-sm">
+                    <table class="w-full">
+                        <thead class="bg-slate-50 border-b border-slate-200">
+                            <tr>
+                                <th class="text-left px-4 py-3 font-bold text-slate-700 text-xs uppercase tracking-wide">Service</th>
+                                <th class="text-left px-4 py-3 font-bold text-slate-700 text-xs uppercase tracking-wide">Purpose</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            {[
+                                ["Google Analytics", "Site traffic and usage analytics"],
+                                ["Affiliate networks", "Tracking referral clicks and conversions"],
+                            ].map(([service, purpose]) => (
+                                <tr>
+                                    <td class="px-4 py-3 text-slate-800 font-medium">{service}</td>
+                                    <td class="px-4 py-3 text-slate-500">{purpose}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div>
+                <h2 class="text-lg font-black text-slate-900 tracking-tight mb-3">5. Data Retention</h2>
+                <p class="text-slate-600 leading-relaxed text-sm">
+                    Analytics data is retained for up to 26 months. If you contact us by email, we retain that correspondence only as long as necessary to resolve your inquiry. We do not store payment information of any kind.
+                </p>
+            </div>
+
+            <div>
+                <h2 class="text-lg font-black text-slate-900 tracking-tight mb-3">6. Your Rights</h2>
+                <p class="text-slate-600 leading-relaxed text-sm mb-3">
+                    Depending on your location, you may have the following rights regarding your personal data:
+                </p>
+                <div class="grid md:grid-cols-2 gap-4">
+                    {[
+                        { right: "Right to access", desc: "Request a copy of the data we hold about you." },
+                        { right: "Right to deletion", desc: "Request that we delete your personal information." },
+                        { right: "Right to opt out", desc: "Opt out of analytics tracking via browser cookie settings." },
+                        { right: "Right to portability", desc: "Request your data in a portable, machine-readable format." },
+                    ].map(item => (
+                        <div class="border border-slate-200 rounded-lg p-4 bg-slate-50/60">
+                            <p class="text-xs font-bold text-slate-900 uppercase tracking-wide mb-1">{item.right}</p>
+                            <p class="text-sm text-slate-500">{item.desc}</p>
+                        </div>
+                    ))}
+                </div>
+                <p class="text-slate-600 leading-relaxed text-sm mt-4">
+                    <span class="font-semibold text-slate-800">California residents (CCPA):</span> You have the right to know what personal information is collected, to delete it, and to opt out of its sale. We do not sell personal information.
+                </p>
+                <p class="text-slate-600 leading-relaxed text-sm mt-2">
+                    <span class="font-semibold text-slate-800">EU/EEA residents (GDPR):</span> You have the right to access, rectify, erase, restrict, and port your data, and to object to its processing. You may also lodge a complaint with your local data protection authority.
+                </p>
+            </div>
+
+            <div>
+                <h2 class="text-lg font-black text-slate-900 tracking-tight mb-3">7. Children's Privacy</h2>
+                <p class="text-slate-600 leading-relaxed text-sm">
+                    Valuecard.AI is not directed at children under the age of 13. We do not knowingly collect personal information from children. If you believe a child has provided us with personal information, please contact us and we will promptly delete it.
+                </p>
+            </div>
+
+            <div>
+                <h2 class="text-lg font-black text-slate-900 tracking-tight mb-3">8. Changes to This Policy</h2>
+                <p class="text-slate-600 leading-relaxed text-sm">
+                    We may update this Privacy Policy from time to time. Changes will be posted on this page with a revised effective date. We encourage you to review this policy periodically. Continued use of the site after changes are posted constitutes your acceptance of the updated policy.
+                </p>
+            </div>
+
+            <div>
+                <h2 class="text-lg font-black text-slate-900 tracking-tight mb-3">9. Contact</h2>
+                <p class="text-slate-600 leading-relaxed text-sm">
+                    For privacy-related requests or questions, contact us at <a href="mailto:contact@valuecard.ai" class="text-cyan-600 hover:underline font-medium">contact@valuecard.ai</a>.
+                </p>
+            </div>
+
+        </div>
+    </section>
+</Layout>

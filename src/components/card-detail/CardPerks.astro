@@ -1,0 +1,150 @@
+---
+interface Credit {
+    type: string;
+    amount?: number;
+    period?: string;
+    notes?: string;
+    weight?: string;
+}
+interface Benefit {
+    title: string;
+    summary?: string;
+    details?: string | null;
+}
+interface Props {
+    credits?: Credit[];
+    protections?: string[];
+    benefits?: Benefit[];
+}
+const { credits, protections, benefits } = Astro.props;
+const creditList = credits ?? [];
+const protectionList = protections ?? [];
+const benefitList = benefits ?? [];
+
+const PERK_LABELS: Record<string, string> = {
+    annual_travel_credit: "Annual Travel Credit",
+    travel_credit: "Annual Travel Credit",
+    hotel_credit: "Hotel Credit",
+    hotel: "Hotel Credit",
+    lounge: "Priority Pass Lounge Access",
+    membership: "Membership",
+    "dashpass membership": "DashPass Membership",
+    dashpass: "DashPass Membership",
+    dashpass_membership: "DashPass Membership",
+};
+function perkLabel(type: string): string {
+    const normalized = type.toLowerCase().replace(/\s+/g, "_");
+    return PERK_LABELS[normalized] ?? PERK_LABELS[type.toLowerCase().replace(/_/g, " ")] ?? type.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+const CREDIT_TYPES = ["credit", "hotel", "travel_credit"];
+function isTravelCredit(type: string): boolean {
+    const t = (type ?? "").toLowerCase().replace(/ /g, "_");
+    return CREDIT_TYPES.some((k) => t.includes(k));
+}
+
+type PerkItem = { label: string; amount?: string; notes?: string; isHighValue?: boolean };
+type PerkGroups = { credits: PerkItem[]; perks: PerkItem[]; protections: PerkItem[] };
+
+function buildPerkGroups(): PerkGroups {
+    const g: PerkGroups = { credits: [], perks: [], protections: [] };
+    for (const c of creditList) {
+        const item: PerkItem = {
+            label: perkLabel(c.type ?? ""),
+            amount: c.amount != null ? `$${c.amount}` : undefined,
+            notes: c.notes ?? undefined,
+            isHighValue: c.weight === "high_value",
+        };
+        if (isTravelCredit(c.type ?? "")) g.credits.push(item);
+        else g.perks.push(item);
+    }
+    for (const p of protectionList) g.protections.push({ label: p });
+    for (const b of benefitList) g.protections.push({ label: b.title, notes: b.summary });
+    return g;
+}
+
+const groups = buildPerkGroups();
+const hasContent = groups.credits.length > 0 || groups.perks.length > 0 || groups.protections.length > 0;
+---
+
+{hasContent && (
+    <section id="benefits-perks" class="bg-white border border-slate-200 rounded-[28px] md:rounded-lg overflow-hidden shadow-sm md:shadow-none scroll-mt-24">
+        <div class="border-b border-slate-200 px-4 py-4 md:px-6">
+            <h2 class="text-[24px] md:text-[16px] font-bold tracking-tight text-slate-950 leading-tight">Benefits & Perks</h2>
+        </div>
+        <div class="space-y-4 p-4 md:divide-y md:divide-slate-100 md:space-y-0 md:p-0">
+            {groups.credits.length > 0 && (
+                <div class="md:px-6 md:py-4">
+                    <div class="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Travel Credits</div>
+                    <div class="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-slate-50/70 md:rounded-none md:border-0 md:bg-transparent md:divide-slate-100">
+                        {groups.credits.map((p) => (
+                            <div class="flex gap-3 px-3.5 py-3">
+                                <span class="mt-1 text-cyan-600">✓</span>
+                                <div class="min-w-0">
+                                    <div class="text-[14px] font-semibold text-slate-950">{p.amount ? `${p.amount} ` : ""}{p.label}</div>
+                                    {p.notes && <p class="mt-0.5 text-[12px] leading-5 text-slate-600">for {p.notes}</p>}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+            {groups.perks.length > 0 && (
+                <div class="md:px-6 md:py-4">
+                    <div class="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500 md:perk-category-label md:flex md:items-center md:gap-2 md:mb-3">
+                        <span class="hidden md:block perk-category-dot" aria-hidden="true"></span>
+                        <span class="perk-category-text">Membership & Credits</span>
+                    </div>
+                    <div class="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-slate-50/70 md:rounded-none md:border-0 md:bg-transparent md:divide-y-0">
+                        {groups.perks.map((p) => (
+                            <div class="flex gap-3 px-3.5 py-3 md:flex md:items-start md:gap-2 md:px-0 md:py-0 md:mb-2 last:md:mb-0">
+                                <span class="mt-1 text-cyan-600 md:hidden">✓</span>
+                                <svg class="hidden md:block w-4 h-4 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+                                <div class="min-w-0">
+                                    <div class="text-[14px] font-semibold text-slate-950 md:flex md:flex-wrap md:items-center md:gap-1.5">
+                                        <span>{p.amount ? `${p.amount} ` : ""}{p.label}</span>
+                                        {(p.amount || p.notes) && <span class="text-[12px] md:text-xs text-slate-600 md:text-[#667085] md:font-normal">{p.notes ?? ""}</span>}
+                                        {p.isHighValue && <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wide bg-cyan-50/60 text-cyan-600 border border-cyan-100 uppercase">High Value</span>}
+                                    </div>
+                                    {p.notes && <p class="mt-0.5 text-[12px] leading-5 text-slate-600 md:hidden">{p.notes}</p>}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+            {groups.protections.length > 0 && (
+                <div class="md:px-6 md:py-4">
+                    <div class="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Protection & Insurance</div>
+                    <div class="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-slate-50/70 md:rounded-none md:border-0 md:bg-transparent">
+                        {groups.protections.map((p) => (
+                            <div class="flex gap-3 px-3.5 py-3">
+                                <span class="mt-1 text-cyan-600">✓</span>
+                                <p class="text-[14px] leading-6 text-slate-700">{p.label}{p.notes ? ` — ${p.notes}` : ""}</p>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+        </div>
+    </section>
+)}
+<style>
+.perk-category-label {
+  margin-bottom: 14px;
+}
+.perk-category-dot {
+  display: block;
+  width: 3px;
+  height: 3px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+.perk-category-text {
+  font-size: 10px;
+  font-weight: 600;
+  color: #64748b;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+</style>

@@ -1,0 +1,26 @@
+{
+  "editor.tokenColorCustomizations": {
+    "textMateRules": [
+      {
+        "scope": "entity.name.tag.yaml",
+        "settings": { "foreground": "#7ee787" }
+      },
+      {
+        "scope": "string.quoted.double.yaml, string.quoted.single.yaml",
+        "settings": { "foreground": "#ffab70" }
+      },
+      {
+        "scope": "constant.numeric.yaml",
+        "settings": { "foreground": "#79c0ff" }
+      },
+      {
+        "scope": "punctuation.separator.key-value.yaml",
+        "settings": { "foreground": "#8b949e" }
+      },
+      {
+        "scope": "punctuation.definition.list.begin.yaml",
+        "settings": { "foreground": "#ff7b72" }
+      }
+    ]
+  }
+}

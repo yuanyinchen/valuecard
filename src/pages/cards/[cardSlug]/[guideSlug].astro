@@ -1,0 +1,333 @@
+---
+import { getCollection } from "astro:content";
+import { Image } from "astro:assets";
+import Layout from "../../../layouts/Layout.astro";
+import { GUIDES_DIRECTORY_ISSUERS } from "../../../data/guides";
+import { getCardHubData } from "../../../data/card-hubs";
+
+export async function getStaticPaths() {
+  const guides = await getCollection("guides");
+  return guides.map((entry) => {
+    const parts = entry.id.split("/");
+    const cardSlug = parts[0];
+    const guideSlug = (parts[1] ?? "").replace(/\.md$/, "");
+    return {
+      params: { cardSlug, guideSlug },
+      props: { entry },
+    };
+  });
+}
+
+const { entry } = Astro.props;
+const { title, description, key_takeaways, card_slug, category, issuer, updated_at } = entry.data;
+
+const { Content } = await entry.render();
+
+const formattedDate = updated_at
+  ? (() => {
+      try {
+        const d = new Date(updated_at);
+        return isNaN(d.getTime()) ? updated_at : d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+      } catch {
+        return updated_at;
+      }
+    })()
+  : null;
+
+const guideSlugRaw = entry.id.split("/")[1] ?? "";
+const currentHref = `/cards/${card_slug}/${guideSlugRaw.replace(/\.md$/, "")}`;
+let relatedGuides: { title: string; href: string }[] = [];
+for (const issuerData of GUIDES_DIRECTORY_ISSUERS) {
+  const card = issuerData.cards.find((c) => c.slug === card_slug);
+  if (card) {
+    relatedGuides = card.guides
+      .filter((g) => g.href !== currentHref)
+      .slice(0, 5)
+      .map((g) => ({ title: g.title, href: g.href }));
+    break;
+  }
+}
+
+const cards = await getCollection("cards");
+const getCardSlug = (c: any) => c.id.split("/").pop()?.replace(/\.md$/, "") ?? c.slug ?? "";
+const cardEntry = cards.find((c) => getCardSlug(c) === card_slug);
+const cardTitle = cardEntry?.data?.title ?? card_slug.replace(/-/g, " ");
+const hub = getCardHubData(card_slug, cardEntry?.data?.title, cardEntry?.data?.comparable_cards);
+
+const relatedCards = cards
+  .filter((c) => hub.relatedCardSlugs.includes(getCardSlug(c)))
+  .slice(0, 4)
+  .map((c) => ({ title: c.data.title, href: `/cards/${getCardSlug(c)}` }));
+
+const relatedCardsFallback = [
+  { title: "Chase Sapphire Reserve", href: "/cards/chase-sapphire-reserve" },
+  { title: "Chase Freedom Unlimited", href: "/cards/chase-freedom-unlimited" },
+  { title: "Amex Gold", href: "/cards/amex-gold" },
+];
+const relatedCardsFinal = relatedCards.length > 0 ? relatedCards : relatedCardsFallback;
+
+type CardData = { fees?: { annual_fee?: number }; rewards?: { currency?: string }; issuer?: string; subtitle?: string; expert_summary?: string; referral_url?: string; image?: unknown; welcome_offer?: { bonus?: number; currency?: string } };
+const cardData: CardData | undefined = cardEntry?.data;
+const annualFee = cardData?.fees?.annual_fee != null ? `$${cardData.fees!.annual_fee}` : "—";
+const rewardsCurrency = cardData?.rewards?.currency ?? "points";
+const rewardsDisplay = cardData?.issuer === "Chase" && rewardsCurrency === "points" ? "Ultimate Rewards" : rewardsCurrency === "points" ? "Points" : rewardsCurrency;
+const cardSubtitle = cardData?.subtitle ?? cardData?.expert_summary ?? "Best-value travel card with strong transfer partners and solid everyday rewards.";
+const referralUrl = (typeof cardData?.referral_url === "string" ? cardData.referral_url : null) ?? `/cards/${card_slug}`;
+const cardImage = cardData?.image;
+const welcomeOfferStr = cardData?.welcome_offer?.bonus
+  ? `${(cardData.welcome_offer.bonus / 1000).toFixed(0)}k ${cardData.welcome_offer.currency ?? "points"}`
+  : null;
+---
+
+<Layout title={`${title} | ValueCard.AI`} description={description ?? title}>
+  <style is:global>
+    .guide-prose { color: #334155; font-size: 16px; line-height: 1.8; }
+    .guide-prose > * + * { margin-top: 1.25rem; }
+    .guide-prose h2, .guide-prose h3, .guide-prose h4 {
+      color: #0f172a; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2;
+      margin-top: 2.5rem; margin-bottom: 0.9rem;
+    }
+    .guide-prose h2 { font-size: 1.65rem; }
+    .guide-prose h3 { font-size: 1.3rem; }
+    .guide-prose h4 { font-size: 1.05rem; }
+    .guide-prose p { margin: 0; }
+    .guide-prose strong { color: #0f172a; font-weight: 700; }
+    .guide-prose a { color: #0891b2; text-decoration: none; font-weight: 600; }
+    .guide-prose a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .guide-prose ul, .guide-prose ol { margin: 1rem 0 1.25rem; padding-left: 1.4rem; }
+    .guide-prose li { margin: 0.5rem 0; padding-left: 0.2rem; }
+    .guide-prose li::marker { color: #06b6d4; font-weight: 700; }
+    .guide-prose hr { margin: 2rem 0; border: 0; border-top: 1px solid #e2e8f0; }
+    .guide-prose blockquote {
+      margin: 1.5rem 0; border-left: 4px solid #22d3ee; background: #f8fafc; color: #334155;
+      padding: 1rem 1.1rem; border-radius: 0 14px 14px 0;
+    }
+    .guide-prose code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
+      padding: 0.14rem 0.38rem; font-size: 0.9em; color: #0f172a;
+    }
+    .guide-table-wrap { overflow-x: auto; margin: 1.5rem 0; -webkit-overflow-scrolling: touch; }
+    .guide-table-wrap table { min-width: 640px; margin: 0; }
+    .guide-prose table {
+      width: 100%; border-collapse: collapse; border: 1px solid #e2e8f0; border-radius: 14px;
+      overflow: hidden; background: #ffffff; font-size: 15px;
+    }
+    .guide-prose thead { background: #f8fafc; }
+    .guide-prose th, .guide-prose td {
+      padding: 0.9rem 1rem; text-align: left; vertical-align: top;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .guide-prose th { color: #0f172a; font-weight: 700; }
+    .guide-prose tbody tr:nth-child(even) { background: #fcfdff; }
+    .guide-prose tbody tr:last-child td { border-bottom: 0; }
+    .guide-note, .guide-tip, .guide-warning, .guide-bottom-line {
+      margin: 1.5rem 0; border-radius: 16px; padding: 1rem 1.1rem; border: 1px solid #e2e8f0;
+    }
+    .guide-note { background: #f8fafc; border-color: #e2e8f0; }
+    .guide-tip { background: #f0fdf4; border-color: #bbf7d0; }
+    .guide-warning { background: #fff7ed; border-color: #fed7aa; }
+    .guide-bottom-line { background: #eff6ff; border-color: #bfdbfe; }
+    .guide-callout-title {
+      display: block; margin-bottom: 0.35rem; font-size: 0.78rem; font-weight: 700;
+      letter-spacing: 0.12em; text-transform: uppercase; color: #475569;
+    }
+  </style>
+
+  <div class="min-h-screen bg-slate-50 px-6 py-10 text-slate-900 lg:px-8">
+    <div class="mx-auto max-w-7xl">
+      <div class="grid gap-8 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <main>
+          <div class="rounded-[24px] border border-slate-200 bg-white px-8 py-8 shadow-[0_1px_1px_rgba(0,0,0,0.02)] lg:px-10 lg:py-10">
+            <nav class="text-sm text-slate-500">
+              <a href="/cards" class="hover:text-slate-700">Cards</a>
+              <span class="mx-1">/</span>
+              <a href={`/cards/${card_slug}`} class="hover:text-slate-700">{cardTitle}</a>
+              <span class="mx-1">/</span>
+              <a href={`/cards/${card_slug}/guides`} class="hover:text-slate-700">Guides</a>
+              <span class="mx-1">/</span>
+              <span class="text-slate-700">{title}</span>
+            </nav>
+
+            <h1 class="mt-4 max-w-4xl text-3xl font-bold tracking-tight text-slate-950 lg:text-4xl">
+              {title}
+            </h1>
+
+            {formattedDate && (
+              <div class="mt-3 text-sm font-medium text-slate-500">
+                Updated {formattedDate}
+              </div>
+            )}
+
+            {description && (
+              <p class="mt-5 max-w-3xl text-lg leading-8 text-slate-600">
+                {description}
+              </p>
+            )}
+
+            <!-- Card actions -->
+            {cardEntry && (
+              <div class="mt-8 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+                <div class="text-[12px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                  Card actions
+                </div>
+                <div class="mt-4 grid gap-5 md:grid-cols-[110px_minmax(0,1fr)_auto] md:items-center">
+                  <div class="h-[72px] w-[110px] shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-cyan-900 via-cyan-800 to-cyan-700 shadow-inner">
+                    {cardImage && typeof cardImage === "object" && (
+                      <Image src={cardImage as any} alt={cardTitle} width={110} height={72} class="h-full w-full object-cover" />
+                    )}
+                    {cardImage && typeof cardImage === "string" && (
+                      <img src={cardImage} alt={cardTitle} class="h-full w-full object-cover" />
+                    )}
+                  </div>
+                  <div>
+                    <div class="text-base font-semibold text-slate-950">{cardTitle}</div>
+                    <div class="mt-1 text-sm text-slate-600">
+                      Annual fee: <strong>{annualFee}</strong> · Rewards: <strong>{rewardsDisplay}</strong>
+                    </div>
+                    <div class="mt-1 text-sm text-slate-600">
+                      {cardSubtitle}
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap gap-3 md:justify-end">
+                    <a
+                      href={`/cards/${card_slug}`}
+                      class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                    >
+                      Read full review
+                    </a>
+                    <a
+                      href={referralUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="rounded-xl bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-cyan-600"
+                    >
+                      Apply now
+                    </a>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <!-- Key takeaways -->
+            {key_takeaways && key_takeaways.length > 0 && (
+              <div class="mt-8 rounded-[20px] border border-slate-200 bg-white p-6">
+                <div class="text-[12px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                  Key takeaways
+                </div>
+                <ul class="mt-4 space-y-3 text-base leading-7 text-slate-700">
+                  {key_takeaways.map((item) => (
+                    <li class="flex items-start gap-3">
+                      <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-500" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <!-- Article content -->
+            <div class="guide-prose mt-10">
+              <Content />
+            </div>
+          </div>
+        </main>
+
+        <aside class="hidden xl:block">
+          <div class="sticky top-6 space-y-6">
+            <!-- Card snapshot -->
+            {cardEntry && (
+              <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+                <div class="text-[12px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                  Card snapshot
+                </div>
+                <div class="mt-4 rounded-lg border border-slate-100 bg-slate-50/50 p-4">
+                  <div class="text-base font-semibold text-slate-950">{cardTitle}</div>
+                  <div class="mt-3 space-y-2 text-sm text-slate-600">
+                    <div class="flex items-center justify-between gap-4">
+                      <span>Issuer</span>
+                      <span class="font-medium text-slate-900">{cardData?.issuer ?? "—"}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-4">
+                      <span>Annual fee</span>
+                      <span class="font-medium text-slate-900">{annualFee}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-4">
+                      <span>Rewards type</span>
+                      <span class="font-medium text-slate-900">{rewardsDisplay}</span>
+                    </div>
+                    {welcomeOfferStr && (
+                      <div class="flex items-center justify-between gap-4">
+                        <span>Welcome offer</span>
+                        <span class="font-medium text-slate-900">{welcomeOfferStr}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div class="mt-4 grid gap-3">
+                  <a
+                    href={referralUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="rounded-xl bg-cyan-500 px-4 py-3 text-center text-sm font-semibold text-white transition hover:bg-cyan-600"
+                  >
+                    Apply now
+                  </a>
+                  <a
+                    href={`/cards/${card_slug}`}
+                    class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-center text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                  >
+                    Read full review
+                  </a>
+                </div>
+              </section>
+            )}
+
+            <!-- Related guides -->
+            {relatedGuides.length > 0 && (
+              <section class="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm">
+                <div class="text-[12px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                  Related guides
+                </div>
+                <ul class="mt-4 list-disc space-y-2 pl-5">
+                  {relatedGuides.map((g) => (
+                    <li>
+                      <a
+                        href={g.href}
+                        class="text-sm font-medium leading-6 text-slate-800 hover:text-cyan-600 transition"
+                      >
+                        {g.title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            <!-- Nearby cards -->
+            {relatedCardsFinal.length > 0 && (
+              <section class="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm">
+                <div class="text-[12px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                  Nearby cards
+                </div>
+                <div class="mt-4 space-y-2">
+                  {relatedCardsFinal.map((card) => (
+                    <a
+                      href={card.href}
+                      class="group flex items-center justify-between rounded-xl px-3 py-3 transition hover:bg-slate-50"
+                    >
+                      <span class="text-sm font-medium text-slate-800 group-hover:text-cyan-600">
+                        {card.title}
+                      </span>
+                      <span class="text-slate-300 transition group-hover:text-cyan-600">→</span>
+                    </a>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</Layout>

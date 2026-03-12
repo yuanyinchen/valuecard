@@ -1,0 +1,174 @@
+---
+interface Redemption {
+    type: string;
+    cpp_min?: number;
+    cpp_max?: number;
+    cpp?: number;
+}
+interface ExampleRedemptionItem {
+    partner: string;
+    points: number;
+    value_usd: number;
+    value_label?: string;
+    cpp?: number;
+    description?: string;
+}
+interface Props {
+    min?: number;
+    max?: number;
+    currency?: string;
+    redemptions?: Redemption[];
+    exampleRedemptions?: ExampleRedemptionItem[];
+    partners?: string[];
+}
+const { min, max, currency, redemptions, exampleRedemptions, partners } = Astro.props;
+const exampleList = exampleRedemptions ?? [];
+const redemptionList = redemptions ?? [];
+const partnerList = partners ?? [];
+
+const REDEMPTION_LABELS: Record<string, string> = {
+    chase_travel_portal: "Travel via Chase portal",
+    hyatt_transfer: "Transfer to Hyatt",
+    united_transfer: "Transfer to United",
+    cash_back: "Cash back",
+};
+const PARTNER_SHORT: Record<string, string> = {
+    british_airways: "BA",
+};
+function redemptionDisplayLabel(type: string): string {
+    const normalized = type.toLowerCase().replace(/\s+/g, "_");
+    return REDEMPTION_LABELS[normalized] ?? type.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+function redemptionRange(r: Redemption): string {
+    if (r.cpp != null) return `${r.cpp}¢`;
+    if (r.cpp_min != null && r.cpp_max != null) return `${r.cpp_min}–${r.cpp_max}¢`;
+    if (r.cpp_min != null) return `≥${r.cpp_min}¢`;
+    if (r.cpp_max != null) return `≤${r.cpp_max}¢`;
+    return "";
+}
+function partnerDisplayLabel(p: string): string {
+    const normalized = p.toLowerCase().replace(/\s+/g, "_");
+    return PARTNER_SHORT[normalized] ?? p.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+---
+
+{(min != null || max != null || redemptionList.length > 0 || exampleList.length > 0 || partnerList.length > 0) && (
+    <section class="points-value-section bg-white border border-slate-200 rounded-lg overflow-hidden mt-6">
+        <div class="px-6 py-4 border-b border-slate-200">
+            <h2 class="text-[16px] font-bold text-[#101828] leading-tight">Points Value Analysis</h2>
+        </div>
+        <div class="p-6 space-y-5">
+            {(min != null || max != null) && (
+                <div>
+                    <h3 class="text-xs font-semibold text-[#667085] uppercase tracking-wider mb-1">Typical redemption value</h3>
+                    <p class="points-value-typical-number">
+                        {min != null && max != null ? `${min}–${max}¢ per point` : min != null ? `≥${min}¢ per point` : max != null ? `≤${max}¢ per point` : ""}
+                    </p>
+                </div>
+            )}
+
+            {redemptionList.length > 0 && (
+                <div>
+                    <h3 class="text-xs font-semibold text-[#667085] uppercase tracking-wider mb-2">Value by Redemption Type</h3>
+                    <div class="points-value-table">
+                        {redemptionList.map((r: Redemption) => (
+                            <div class="points-value-table-row">
+                                <span class="points-value-table-label">{redemptionDisplayLabel(r.type)}</span>
+                                <span class="points-value-table-value">{redemptionRange(r)}</span>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {exampleList.length > 0 && (
+                <div>
+                    <h3 class="text-xs font-semibold text-[#667085] uppercase tracking-wider mb-2">Example redemption</h3>
+                    <div class="space-y-3">
+                        {exampleList.map((ex: ExampleRedemptionItem) => (
+                            <div class="points-value-example">
+                                <p class="points-value-example-title">{ex.description ?? ex.partner}</p>
+                                <p class="points-value-example-conversion">{ex.points.toLocaleString()} points → ${ex.value_usd} {ex.value_label ?? "value"}</p>
+                                {ex.cpp != null && (
+                                    <p class="points-value-example-cpp">≈ {ex.cpp}¢ per point</p>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {partnerList.length > 0 && (
+                <div>
+                    <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Transfer partners</h3>
+                    <p class="text-xs text-slate-500 mb-1.5">Points transfer to these travel partners.</p>
+                    <p class="text-sm text-gray-600">{partnerList.map((p: string) => partnerDisplayLabel(p)).join(" • ")}</p>
+                </div>
+            )}
+        </div>
+    </section>
+)}
+
+<style>
+.points-value-typical-number {
+  font-size: 24px;
+  font-weight: 700;
+  color: #101828;
+  margin: 0;
+}
+.points-value-table {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fafafa;
+}
+.points-value-table-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 12px;
+  font-size: 14px;
+  border-bottom: 1px solid #e5e7eb;
+}
+.points-value-table-row:last-child {
+  border-bottom: none;
+}
+.points-value-table-label {
+  color: #344054;
+  font-weight: 500;
+}
+.points-value-table-value {
+  color: #101828;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  min-width: 4.5rem;
+  text-align: right;
+}
+.points-value-example {
+  padding: 14px 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+.points-value-example-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #344054;
+  margin: 0 0 10px 0;
+}
+.points-value-example-conversion {
+  font-size: 18px;
+  font-weight: 700;
+  color: #101828;
+  margin: 0 0 6px 0;
+}
+.points-value-example-cpp {
+  font-size: 13px;
+  font-weight: 500;
+  color: #667085;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+</style>

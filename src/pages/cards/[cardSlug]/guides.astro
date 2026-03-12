@@ -1,0 +1,244 @@
+---
+import { getCollection } from "astro:content";
+import Layout from "../../../layouts/Layout.astro";
+import { getCardHubData } from "../../../data/card-hubs";
+
+export async function getStaticPaths() {
+  const cards = await getCollection("cards");
+  const getCardSlug = (card: any) =>
+    card.id.split("/").pop()?.replace(/\.md$/, "") ?? card.slug;
+
+  return cards.map((card) => {
+    const cardSlug = getCardSlug(card);
+    return {
+      params: { cardSlug },
+      props: { cardSlug },
+    };
+  });
+}
+
+const { cardSlug } = Astro.props;
+const cards = await getCollection("cards");
+const getCardSlug = (card: any) =>
+  card.id.split("/").pop()?.replace(/\.md$/, "") ?? card.slug;
+const cardEntry = cards.find((c) => getCardSlug(c) === cardSlug);
+
+const hub = getCardHubData(cardSlug, cardEntry?.data?.title, cardEntry?.data?.comparable_cards);
+
+const cardTitle = hub.title;
+const issuer = cardEntry?.data?.issuer ?? "—";
+const annualFee =
+  cardEntry?.data?.fees?.annual_fee != null
+    ? `$${cardEntry.data.fees.annual_fee}`
+    : "—";
+const rewardsType = cardEntry?.data?.rewards?.currency ?? "—";
+
+const relatedCards = cards
+  .filter((c) => hub.relatedCardSlugs.includes(getCardSlug(c)))
+  .slice(0, 3)
+  .map((c) => ({
+    title: c.data.title,
+    href: `/cards/${getCardSlug(c)}`,
+  }));
+
+const relatedCardsFallback = [
+  { title: "Chase Sapphire Reserve", href: "/cards/chase-sapphire-reserve" },
+  { title: "Chase Freedom Unlimited", href: "/cards/chase-freedom-unlimited" },
+  { title: "Amex Gold", href: "/cards/amex-gold" },
+];
+const relatedCardsFinal = relatedCards.length > 0 ? relatedCards : relatedCardsFallback;
+---
+
+<Layout
+  title={`${cardTitle} Guides | ValueCard.AI`}
+  description={hub.description}
+>
+  <div class="min-h-screen bg-slate-50 text-slate-900">
+    <div class="mx-auto max-w-6xl px-6 py-8 lg:px-8 lg:py-10">
+      <div class="space-y-8">
+        <!-- Compact header -->
+        <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div class="grid gap-6 p-6 lg:grid-cols-[1fr_320px] lg:p-7">
+            <div>
+              <div class="text-sm text-slate-500">
+                Cards / {cardTitle} / Guides
+              </div>
+
+              <h1 class="mt-3 text-3xl font-bold tracking-tight text-slate-950 lg:text-4xl">
+                {cardTitle} Guides
+              </h1>
+
+              <p class="mt-3 max-w-3xl text-base leading-7 text-slate-600">
+                {hub.totalGuides} practical guides covering annual fee value, benefits, rewards, and comparisons for the {cardTitle}.
+              </p>
+            </div>
+
+            <!-- Small snapshot -->
+            <aside class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+              <div class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
+                Card snapshot
+              </div>
+
+              <div class="mt-3 text-base font-semibold text-slate-950">
+                {cardTitle}
+              </div>
+
+              <div class="mt-4 space-y-2 text-sm">
+                <div class="flex items-center justify-between gap-4">
+                  <span class="text-slate-500">Issuer</span>
+                  <span class="font-medium text-slate-900">{issuer}</span>
+                </div>
+                <div class="flex items-center justify-between gap-4">
+                  <span class="text-slate-500">Annual fee</span>
+                  <span class="font-medium text-slate-900">{annualFee}</span>
+                </div>
+                <div class="flex items-center justify-between gap-4">
+                  <span class="text-slate-500">Rewards</span>
+                  <span class="font-medium text-slate-900">{rewardsType}</span>
+                </div>
+                <div class="flex items-center justify-between gap-4">
+                  <span class="text-slate-500">Total guides</span>
+                  <span class="font-medium text-slate-900">{hub.totalGuides}</span>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- Essential guides first -->
+        {hub.featuredGuides.length > 0 && (
+          <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div class="border-b border-slate-100 px-6 py-5 lg:px-7">
+              <div class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
+                Essential guides
+              </div>
+              <h2 class="mt-2 text-2xl font-bold tracking-tight text-slate-950">
+                Start here
+              </h2>
+              <p class="mt-2 text-sm leading-6 text-slate-600">
+                The most important guides for understanding this card quickly.
+              </p>
+            </div>
+
+            <div class="px-6 py-3 lg:px-7 lg:py-4">
+              <div class="divide-y divide-slate-100">
+                {hub.featuredGuides.map((guide) => (
+                  <a
+                    href={guide.href}
+                    class="group block rounded-xl px-3 py-4 transition hover:bg-slate-50"
+                  >
+                    <div class="flex items-start justify-between gap-4">
+                      <div>
+                        <div class="text-lg font-semibold leading-7 text-slate-900 group-hover:text-sky-700">
+                          {guide.title}
+                        </div>
+                        {guide.summary && (
+                          <div class="mt-1 text-sm leading-6 text-slate-600">
+                            {guide.summary}
+                          </div>
+                        )}
+                      </div>
+                      <div class="shrink-0 pt-1 text-slate-300 transition group-hover:text-sky-600">
+                        →
+                      </div>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        <!-- All guides by topic -->
+        {hub.sections.length > 0 && (
+          <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div class="border-b border-slate-100 px-6 py-5 lg:px-7">
+              <div class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
+                All guides
+              </div>
+              <h2 class="mt-2 text-2xl font-bold tracking-tight text-slate-950">
+                Browse by topic
+              </h2>
+              <p class="mt-2 text-sm leading-6 text-slate-600">
+                Every guide for this card is grouped into a simple structure so users can scan quickly without getting lost in one long list.
+              </p>
+            </div>
+
+            <div class="grid gap-6 p-6 md:grid-cols-2 lg:p-7">
+              {hub.sections.map((section) => (
+                <div
+                  class="rounded-xl border border-slate-200 bg-slate-50/60 p-5"
+                >
+                  <div class="flex items-center justify-between gap-4">
+                    <h3 class="text-xl font-semibold tracking-tight text-slate-950">
+                      {section.title}
+                    </h3>
+                    <span class="text-xs font-medium text-slate-500">
+                      {section.guides.length} {section.guides.length === 1 ? "guide" : "guides"}
+                    </span>
+                  </div>
+
+                  <div class="mt-4 space-y-2">
+                    {section.guides.map((guide) => (
+                      <a
+                        href={guide.href}
+                        class="group block rounded-lg px-3 py-3 transition hover:bg-white"
+                      >
+                        <div class="flex items-start justify-between gap-4">
+                          <div>
+                            <div class="text-sm font-semibold leading-6 text-slate-900 group-hover:text-sky-700">
+                              {guide.title}
+                            </div>
+                            {guide.summary && (
+                              <div class="mt-1 text-sm leading-6 text-slate-600">
+                                {guide.summary}
+                              </div>
+                            )}
+                          </div>
+                          <div class="shrink-0 pt-1 text-slate-300 transition group-hover:text-sky-600">
+                            →
+                          </div>
+                        </div>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <!-- Related cards -->
+        <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div class="border-b border-slate-100 px-6 py-5 lg:px-7">
+            <div class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
+              Related cards
+            </div>
+            <h2 class="mt-2 text-2xl font-bold tracking-tight text-slate-950">
+              Nearby options to compare
+            </h2>
+          </div>
+
+          <div class="grid gap-4 p-6 md:grid-cols-3 lg:p-7">
+            {relatedCardsFinal.map((card) => (
+              <a
+                href={card.href}
+                class="group rounded-xl border border-slate-200 bg-slate-50/60 p-5 transition hover:bg-slate-50"
+              >
+                <div class="text-base font-semibold text-slate-950 group-hover:text-sky-700">
+                  {card.title}
+                </div>
+                <div class="mt-4 flex items-center justify-between text-sm font-medium text-slate-500">
+                  <span>Open card</span>
+                  <span class="text-slate-300 transition group-hover:text-sky-600">
+                    →
+                  </span>
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</Layout>

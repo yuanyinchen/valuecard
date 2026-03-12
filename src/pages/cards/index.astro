@@ -1,0 +1,1097 @@
+---
+import { getCollection } from "astro:content";
+import Layout from "../../layouts/Layout.astro";
+import MobileCardList from "../../components/card-list/MobileCardList.astro";
+import DesktopCardList from "../../components/card-list/DesktopCardList.astro";
+import {
+  slugFromEntry,
+  formatAnnualFee,
+  badgeFor,
+  buildHighlights,
+  mapRewardsType,
+  mapCreditScoreBucket,
+  quickCategoriesFor,
+  starRatingFromExpertScore,
+} from "../../data/card-list-utils";
+
+const allCards = await getCollection("cards");
+const compareCollection = (await getCollection("compare" as any)) as any[];
+const compareRelationsEntry = compareCollection.find(
+    (entry: any) => entry.data?.type === "relations",
+);
+const comparisonEntries = compareCollection.filter(
+    (entry: any) => entry.data?.type === "comparison",
+);
+
+const bankOptions = [
+    "American Express",
+    "Bank of America",
+    "Capital One",
+    "Chase",
+    "Citi",
+    "Discover",
+    "Wells Fargo",
+    "U.S. Bank",
+];
+
+const creditScoreOptions = ["Fair", "Good", "Excellent"];
+const creditScoreLabels: Record<string, string> = {
+    Fair: "Fair (580–669)",
+    Good: "Good (670–739)",
+    Excellent: "Excellent (740+)",
+};
+const rewardsTypeOptions = ["Cash Back", "Points"];
+const quickFilterOptions = [
+    "All",
+    "Travel",
+    "Dining",
+    "Grocery",
+    "Gas",
+    "General Spending",
+    "Hotels",
+];
+const mobileQuickChips = ["Travel", "Dining", "Cash Back", "No Annual Fee", "Recommended"];
+const annualFeeOptions = [
+    { value: "all", label: "Any annual fee" },
+    { value: "0", label: "$0" },
+    { value: "under-95", label: "Under $95" },
+    { value: "95-199", label: "$95-$199" },
+    { value: "200-499", label: "$200-$499" },
+    { value: "500-plus", label: "$500+" },
+];
+const sortOptions = [
+    { value: "recommended", label: "Best value" },
+    { value: "expert-score", label: "Highest rewards" },
+    { value: "annual-fee-low", label: "Lowest annual fee" },
+    { value: "welcome-offer-high", label: "Highest welcome bonus" },
+    { value: "annual-fee-high", label: "Annual fee: high to low" },
+    { value: "welcome-offer-low", label: "Welcome offer: low to high" },
+];
+
+const compareHrefFor = (entry: any) => {
+    const comparable = entry.data.comparable_cards?.[0];
+    if (!comparable) return null;
+    return `/cards/compare/${slugFromEntry(entry)}-vs-${comparable}`;
+};
+
+const allowedPairs =
+    compareRelationsEntry?.data?.pairs ??
+    comparisonEntries.map((entry: any) => ({
+        card_a: entry.data.card_a,
+        card_b: entry.data.card_b,
+    }));
+
+const compareAllowMap = new Map<string, Set<string>>();
+for (const pair of allowedPairs) {
+    if (!compareAllowMap.has(pair.card_a)) compareAllowMap.set(pair.card_a, new Set());
+    if (!compareAllowMap.has(pair.card_b)) compareAllowMap.set(pair.card_b, new Set());
+    compareAllowMap.get(pair.card_a)?.add(pair.card_b);
+    compareAllowMap.get(pair.card_b)?.add(pair.card_a);
+}
+
+// Deduplicate by slug (keep first occurrence) in case of duplicate entries
+const seenSlugs = new Set<string>();
+const uniqueCards = allCards.filter((entry) => {
+  const slug = slugFromEntry(entry);
+  if (seenSlugs.has(slug)) return false;
+  seenSlugs.add(slug);
+  return true;
+});
+
+const compareDirectory = uniqueCards.map((entry) => ({
+    slug: slugFromEntry(entry),
+    title: entry.data.title,
+    issuer: entry.data.issuer ?? "Unknown",
+    rewardsType: mapRewardsType(entry),
+    quickCategories: quickCategoriesFor(entry),
+    expertScore: entry.data.expert_score ?? 0,
+    searchText: [
+        entry.data.title,
+        entry.data.issuer ?? "Unknown",
+        ...(entry.data.tags ?? []),
+        ...(entry.data.best_for ?? []),
+    ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase(),
+}));
+
+const compareDirectoryBySlug = new Map(
+    compareDirectory.map((card) => [card.slug, card]),
+);
+
+const buildCompareSuggestions = (entry: any) => {
+    const currentSlug = slugFromEntry(entry);
+    const allowed = Array.from(compareAllowMap.get(currentSlug) ?? []).filter(
+        (slug) => compareDirectoryBySlug.has(slug),
+    );
+    const currentIssuer = entry.data.issuer ?? "Unknown";
+    const currentRewardsType = mapRewardsType(entry);
+    const currentCategories = new Set(quickCategoriesFor(entry));
+    // Suggested compare logic:
+    // 1. Show editorially recommended cards first (`comparable_cards`), but only
+    //    if that pair is also allowed by the global compare allowlist.
+    // 2. If fewer than 6 suggestions exist, fill the remaining slots from the
+    //    allowlist using a lightweight relevance score.
+    // 3. Cap the final suggestion set at 6 cards.
+    const explicit = (entry.data.comparable_cards ?? []).filter(
+        (slug: string) =>
+            slug !== currentSlug &&
+            compareDirectoryBySlug.has(slug) &&
+            allowed.includes(slug),
+    );
+
+    const rankedFallbacks = allowed
+        .filter((slug) => !explicit.includes(slug))
+        .map((slug) => compareDirectoryBySlug.get(slug))
+        .filter(
+            (
+                card,
+            ): card is (typeof compareDirectory)[number] => Boolean(card),
+        )
+        .map((card) => {
+            let score = 0;
+            if (card.issuer === currentIssuer) score += 5;
+            if (card.rewardsType === currentRewardsType) score += 2;
+            const sharedCategories = card.quickCategories.filter((category) =>
+                currentCategories.has(category),
+            ).length;
+            score += sharedCategories;
+
+            return { ...card, score };
+        })
+        .sort((a, b) => b.score - a.score || b.expertScore - a.expertScore)
+        .map((card) => card.slug);
+
+    const ordered = [...explicit, ...rankedFallbacks]
+        .filter((slug, index, list) => list.indexOf(slug) === index)
+        .slice(0, 6);
+
+    return ordered
+        .map((slug) => compareDirectoryBySlug.get(slug))
+        .filter(Boolean);
+};
+
+const cards = uniqueCards.map((entry) => {
+    const slug = slugFromEntry(entry);
+    const bank = entry.data.issuer ?? "Unknown";
+    const creditScore = mapCreditScoreBucket(entry);
+    const rewardsType = mapRewardsType(entry);
+    const annualFeeValue = entry.data.fees?.annual_fee ?? 0;
+    const welcomeOfferValue = entry.data.welcome_offer?.estimated_value ??
+        entry.data.welcome_offer?.bonus ??
+        0;
+    const expertScore = entry.data.expert_score ?? 0;
+    const starRating = starRatingFromExpertScore(expertScore);
+    const searchText = [
+        entry.data.title,
+        bank,
+        entry.data.subtitle,
+        ...(entry.data.tags ?? []),
+        ...(entry.data.best_for ?? []),
+    ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+    return {
+        entry,
+        slug,
+        title: entry.data.title,
+        subtitle: entry.data.subtitle ?? "Independent card review and analysis.",
+        bank,
+        creditScore,
+        rewardsType,
+        expertScore,
+        starRating,
+        annualFeeLabel: formatAnnualFee(entry.data.fees?.annual_fee),
+        annualFeeValue,
+        welcomeOfferValue,
+        badge: badgeFor(entry),
+        highlights: buildHighlights(entry),
+        quickCategories: quickCategoriesFor(entry),
+        compareSuggestions: buildCompareSuggestions(entry),
+        searchText,
+        compareHref: compareHrefFor(entry),
+        allowedCompareSlugs: Array.from(compareAllowMap.get(slug) ?? []),
+    };
+});
+
+const compareModalData = {
+    cards: compareDirectory,
+    allowedBySlug: Object.fromEntries(
+        cards.map((card) => [card.slug, card.allowedCompareSlugs]),
+    ),
+    suggestionsBySlug: Object.fromEntries(
+        cards.map((card) => [
+            card.slug,
+            card.compareSuggestions
+                .filter((suggestion): suggestion is NonNullable<typeof suggestion> => Boolean(suggestion))
+                .map((suggestion) => ({
+                    slug: suggestion.slug,
+                    title: suggestion.title,
+                    issuer: suggestion.issuer,
+                })),
+        ]),
+    ),
+};
+
+const bankCounts = Object.fromEntries(
+    bankOptions.map((bank) => [bank, cards.filter((card) => card.bank === bank).length]),
+);
+const creditScoreCounts = Object.fromEntries(
+    creditScoreOptions.map((score) => [
+        score,
+        cards.filter((card) => card.creditScore === score).length,
+    ]),
+);
+const rewardsTypeCounts = Object.fromEntries(
+    rewardsTypeOptions.map((type) => [
+        type,
+        cards.filter((card) => card.rewardsType === type).length,
+    ]),
+);
+---
+
+<Layout
+    title="Card Matrix"
+    description="Browse and filter independent credit card reviews by bank, credit score requirement, and rewards type."
+>
+    <div class="bg-slate-50 min-h-screen">
+        <section class="max-w-7xl mx-auto px-4 md:px-6 py-6 md:py-10">
+            <!-- Mobile: Quick chips + Results header -->
+            <div class="md:hidden mb-4">
+                <div class="flex gap-1.5 overflow-x-auto pb-2 -mx-4 px-4 scrollbar-hide" style="scrollbar-width: none; -ms-overflow-style: none;">
+                    {mobileQuickChips.map((chip) => (
+                        <button
+                            type="button"
+                            data-mobile-quick={chip}
+                            class="shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50 data-[active]:bg-cyan-500 data-[active]:border-cyan-500 data-[active]:text-white"
+                        >
+                            {chip}
+                        </button>
+                    ))}
+                </div>
+                <div class="mt-4">
+                    <h2 class="text-lg font-bold text-slate-900">All Credit Cards</h2>
+                    <p class="flex items-center gap-2 text-sm text-slate-500 mt-1 flex-nowrap overflow-x-auto">
+                        <span id="mobile-results-count" class="font-semibold text-slate-700">{cards.length}</span>
+                        <span>cards found</span>
+                        <span class="text-slate-400">·</span>
+                        <span class="text-slate-500">Sort:</span>
+                        <select id="mobile-sort-by" class="rounded border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-cyan-200 shrink-0">
+                            {sortOptions.slice(0, 4).map((option) => (
+                                <option value={option.value}>{option.label}</option>
+                            ))}
+                        </select>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Desktop: Full filter bar -->
+            <div class="hidden md:flex flex-wrap items-center gap-2 md:gap-3 mb-8">
+                {quickFilterOptions.slice(0, 1).map((option, index) => (
+                    <button
+                        type="button"
+                        data-quick-filter={option}
+                        class:list={[
+                            "rounded-md border px-4 py-2 text-sm font-medium transition-colors",
+                            index === 0
+                                ? "border-slate-300 bg-slate-100 text-slate-900"
+                                : "border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50",
+                        ]}
+                    >
+                        {option}
+                    </button>
+                ))}
+
+                <button
+                    type="button"
+                    id="clear-all-filters"
+                    class="inline-flex items-center rounded-md px-1 py-2 mr-2 md:mr-4 text-xs font-medium text-slate-400 hover:text-slate-600 transition-colors"
+                >
+                    Clear filters
+                </button>
+
+                {quickFilterOptions.slice(1).map((option) => (
+                    <button
+                        type="button"
+                        data-quick-filter={option}
+                        class="rounded-md border px-4 py-2 text-sm font-medium transition-colors border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50"
+                    >
+                        {option}
+                    </button>
+                ))}
+
+                <select
+                    id="annual-fee-filter"
+                    class="min-w-[160px] rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-200"
+                >
+                    {annualFeeOptions.map((option) => (
+                        <option value={option.value}>{option.label}</option>
+                    ))}
+                </select>
+
+                <select
+                    id="sort-by"
+                    class="min-w-[220px] rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-200"
+                >
+                    {sortOptions.map((option) => (
+                        <option value={option.value}>{option.label}</option>
+                    ))}
+                </select>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-[260px_minmax(0,1fr)] gap-8 items-start">
+                <aside class="hidden md:block space-y-4 md:sticky md:top-28">
+                    <div class="rounded-xl border border-slate-200 bg-white">
+                        <div class="px-5 py-4 border-b border-slate-200">
+                            <h2 class="text-sm font-bold text-slate-900">Filter</h2>
+                        </div>
+
+                        <div class="px-5 py-5 border-b border-slate-100">
+                            <h3 class="text-sm font-semibold text-slate-900 mb-4">Issurers</h3>
+                            <div class="space-y-2.5">
+                                {bankOptions.map((bank) => (
+                                    <label class="flex items-center justify-between gap-3 text-sm text-slate-700 cursor-pointer">
+                                        <span class="flex items-center gap-3 min-w-0">
+                                            <input
+                                                type="checkbox"
+                                                name="bank"
+                                                value={bank}
+                                                class="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-200"
+                                            />
+                                            <span>{bank}</span>
+                                        </span>
+                                        <span class="text-xs text-slate-400">{bankCounts[bank]}</span>
+                                    </label>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div class="px-5 py-5 border-b border-slate-100">
+                            <h3 class="text-sm font-semibold text-slate-900 mb-4">Credit Score Requirement</h3>
+                            <div class="space-y-2.5">
+                                {creditScoreOptions.map((score) => (
+                                    <label class="flex items-center justify-between gap-3 text-sm text-slate-700 cursor-pointer">
+                                        <span class="flex items-center gap-3">
+                                            <input
+                                                type="checkbox"
+                                                name="credit-score"
+                                                value={score}
+                                                class="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-200"
+                                            />
+                                            <span>{creditScoreLabels[score]}</span>
+                                        </span>
+                                        <span class="text-xs text-slate-400">{creditScoreCounts[score]}</span>
+                                    </label>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div class="px-5 py-5">
+                            <h3 class="text-sm font-semibold text-slate-900 mb-4">Rewards Type</h3>
+                            <div class="space-y-2.5">
+                                {rewardsTypeOptions.map((type) => (
+                                    <label class="flex items-center justify-between gap-3 text-sm text-slate-700 cursor-pointer">
+                                        <span class="flex items-center gap-3">
+                                            <input
+                                                type="checkbox"
+                                                name="rewards-type"
+                                                value={type}
+                                                class="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-200"
+                                            />
+                                            <span>{type}</span>
+                                        </span>
+                                        <span class="text-xs text-slate-400">{rewardsTypeCounts[type]}</span>
+                                    </label>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Mobile Filter Drawer -->
+                <div id="filter-drawer-overlay" class="md:hidden fixed inset-0 z-40 bg-slate-900/40 opacity-0 pointer-events-none transition-opacity duration-200" aria-hidden="true"></div>
+                <div id="filter-drawer" class="md:hidden fixed bottom-0 left-0 right-0 z-50 max-h-[85vh] rounded-t-2xl bg-white shadow-2xl transform translate-y-full transition-transform duration-300 ease-out">
+                    <div class="sticky top-0 px-5 py-4 border-b border-slate-200 bg-white rounded-t-2xl flex items-center justify-between">
+                        <h2 class="text-lg font-bold text-slate-900">Filters</h2>
+                        <button type="button" id="filter-drawer-close" class="p-2 -m-2 rounded-full text-slate-400 hover:text-slate-600" aria-label="Close filters">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+                        </button>
+                    </div>
+                    <div class="overflow-y-auto p-5 pb-24">
+                        <div class="mb-5">
+                            <h3 class="text-sm font-semibold text-slate-900 mb-3">Issuers</h3>
+                            <div class="space-y-2.5">
+                                {bankOptions.map((bank) => (
+                                    <label class="flex items-center justify-between gap-3 text-sm text-slate-700 cursor-pointer">
+                                        <span class="flex items-center gap-3 min-w-0">
+                                            <input type="checkbox" name="mobile-bank" value={bank} class="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-200" />
+                                            <span>{bank}</span>
+                                        </span>
+                                        <span class="text-xs text-slate-400">{bankCounts[bank]}</span>
+                                    </label>
+                                ))}
+                            </div>
+                        </div>
+                        <div class="mb-5">
+                            <h3 class="text-sm font-semibold text-slate-900 mb-3">Credit Score</h3>
+                            <div class="space-y-2.5">
+                                {creditScoreOptions.map((score) => (
+                                    <label class="flex items-center justify-between gap-3 text-sm text-slate-700 cursor-pointer">
+                                        <span class="flex items-center gap-3">
+                                            <input type="checkbox" name="mobile-credit-score" value={score} class="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-200" />
+                                            <span>{creditScoreLabels[score]}</span>
+                                        </span>
+                                        <span class="text-xs text-slate-400">{creditScoreCounts[score]}</span>
+                                    </label>
+                                ))}
+                            </div>
+                        </div>
+                        <div class="mb-5">
+                            <h3 class="text-sm font-semibold text-slate-900 mb-3">Rewards Type</h3>
+                            <div class="space-y-2.5">
+                                {rewardsTypeOptions.map((type) => (
+                                    <label class="flex items-center justify-between gap-3 text-sm text-slate-700 cursor-pointer">
+                                        <span class="flex items-center gap-3">
+                                            <input type="checkbox" name="mobile-rewards-type" value={type} class="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-200" />
+                                            <span>{type}</span>
+                                        </span>
+                                        <span class="text-xs text-slate-400">{rewardsTypeCounts[type]}</span>
+                                    </label>
+                                ))}
+                            </div>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-semibold text-slate-900 mb-3">Annual Fee</h3>
+                            <div class="space-y-2.5">
+                                <label class="flex items-center gap-3 text-sm text-slate-700 cursor-pointer">
+                                    <input type="checkbox" name="mobile-annual-fee" value="0" class="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-200" />
+                                    <span>No annual fee</span>
+                                </label>
+                                <label class="flex items-center gap-3 text-sm text-slate-700 cursor-pointer">
+                                    <input type="checkbox" name="mobile-annual-fee" value="under-100" class="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-200" />
+                                    <span>Under $100</span>
+                                </label>
+                                <label class="flex items-center gap-3 text-sm text-slate-700 cursor-pointer">
+                                    <input type="checkbox" name="mobile-annual-fee" value="500-plus" class="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-200" />
+                                    <span>Premium ($400+)</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="absolute bottom-0 left-0 right-0 p-4 border-t border-slate-200 bg-white flex gap-3">
+                        <button type="button" id="filter-drawer-reset" class="flex-1 py-3 rounded-lg border border-slate-300 text-sm font-semibold text-slate-700">Reset</button>
+                        <button type="button" id="filter-drawer-apply" class="flex-1 py-3 rounded-lg bg-cyan-500 text-sm font-semibold text-white">Apply Filters</button>
+                    </div>
+                </div>
+
+                <!-- Floating Filter Button (Mobile) -->
+                <button type="button" id="floating-filter-btn" class="md:hidden fixed bottom-5 right-5 z-30 flex items-center gap-2 rounded-full bg-slate-800 px-4 py-3 text-sm font-semibold text-white shadow-lg hover:bg-slate-700 transition-colors" aria-label="Open filters">
+                    <span aria-hidden="true">⚙</span>
+                    Filter
+                </button>
+
+                <main class="order-1 md:order-none">
+                    <div class="hidden md:flex flex-col md:flex-row md:items-end md:justify-between gap-3 mb-5">
+                        <div>
+                            <h2 id="cards-section-title" class="text-3xl font-black tracking-tight text-slate-900">
+                                All Credit Cards
+                            </h2>
+                            <p id="cards-section-subtitle" class="hidden"></p>
+                        </div>
+                        <p class="text-sm text-slate-500">
+                            Showing <span id="results-count" class="font-semibold text-slate-700">{cards.length}</span> cards
+                        </p>
+                    </div>
+
+                    <div class="hidden md:block mb-5 w-full max-w-[360px]">
+                        <label for="cards-search" class="sr-only">Search cards</label>
+                        <input
+                            id="cards-search"
+                            type="search"
+                            placeholder="Search by card name, issuer, or use case"
+                            class="w-full rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-base text-slate-700 placeholder:text-slate-400 shadow-sm focus:outline-none focus:ring-1 focus:ring-cyan-100 focus:border-cyan-200"
+                        />
+                    </div>
+
+                    <div id="cards-results">
+                        <div id="cards-mobile-list" class="md:hidden">
+                            <MobileCardList
+                                cards={cards.map((card) => ({
+                                    slug: card.slug,
+                                    title: card.title,
+                                    bank: card.bank,
+                                    expertScore: card.expertScore,
+                                    image: card.entry.data.image,
+                                    welcomeBonus: card.entry.data.welcome_offer?.bonus
+                                        ? `${(card.entry.data.welcome_offer.bonus / 1000).toFixed(0)}k ${card.entry.data.welcome_offer.currency ?? "points"}`
+                                        : "—",
+                                    annualFee: card.entry.data.fees?.annual_fee != null
+                                        ? `$${card.entry.data.fees.annual_fee}`
+                                        : "—",
+                                    badge: card.badge,
+                                    referralUrl: card.entry.data.referral_url ?? "#",
+                                }))}
+                                getFilterData={(c) => {
+                                    const card = cards.find((x) => x.slug === c.slug)!;
+                                    return {
+                                        bank: card.bank,
+                                        creditScore: card.creditScore,
+                                        rewardsType: card.rewardsType,
+                                        annualFee: String(card.annualFeeValue),
+                                        welcomeOffer: String(card.welcomeOfferValue),
+                                        quickCategories: card.quickCategories.join("|"),
+                                        expertScore: String(card.expertScore),
+                                        title: card.title.toLowerCase(),
+                                        searchText: card.searchText,
+                                    };
+                                }}
+                            />
+                        </div>
+                        <div id="cards-desktop-list" class="hidden md:block">
+                            <DesktopCardList
+                                cards={cards.map((card) => ({
+                                    slug: card.slug,
+                                    title: card.title,
+                                    bank: card.bank,
+                                    expertScore: card.expertScore,
+                                    starRating: card.starRating,
+                                    image: card.entry.data.image,
+                                    subtitle: card.subtitle,
+                                    annualFee: card.entry.data.fees?.annual_fee != null
+                                        ? `$${card.entry.data.fees.annual_fee}`
+                                        : "—",
+                                    badge: card.badge,
+                                    highlights: card.highlights,
+                                    rewardsType: card.rewardsType,
+                                    referralUrl: card.entry.data.referral_url ?? "#",
+                                }))}
+                                showCompare={true}
+                                getFilterData={(c) => {
+                                    const card = cards.find((x) => x.slug === c.slug)!;
+                                    return {
+                                        bank: card.bank,
+                                        creditScore: card.creditScore,
+                                        rewardsType: card.rewardsType,
+                                        annualFee: String(card.annualFeeValue),
+                                        welcomeOffer: String(card.welcomeOfferValue),
+                                        quickCategories: card.quickCategories.join("|"),
+                                        expertScore: String(card.expertScore),
+                                        title: card.title.toLowerCase(),
+                                        searchText: card.searchText,
+                                    };
+                                }}
+                            />
+                        </div>
+                    </div>
+
+                    <div
+                        id="cards-empty-state"
+                        class="hidden rounded-xl border border-dashed border-slate-300 bg-white px-8 py-14 text-center"
+                    >
+                        <h3 class="text-xl font-black text-slate-900 mb-2">No cards match those filters.</h3>
+                        <p class="text-sm text-slate-500">
+                            Try clearing a bank, credit score, or rewards filter to widen the result set.
+                        </p>
+                    </div>
+
+                    <div
+                        id="compare-modal-overlay"
+                        class="hidden fixed inset-0 z-50 bg-slate-900/45 px-4"
+                    >
+                        <div class="min-h-full flex items-center justify-center py-8">
+                            <div
+                                id="compare-modal"
+                                class="w-full max-w-xl rounded-2xl border border-slate-200 bg-white shadow-2xl"
+                                role="dialog"
+                                aria-modal="true"
+                                aria-labelledby="compare-modal-title"
+                            >
+                                <div class="flex items-start justify-between gap-4 px-6 py-5 border-b border-slate-200">
+                                    <div>
+                                        <p class="text-xs font-medium uppercase tracking-widest text-cyan-500 mb-2">
+                                            Compare Cards
+                                        </p>
+                                        <h3 id="compare-modal-current-card" class="text-[26px] leading-tight font-black tracking-tight text-slate-900">
+                                            Current card
+                                        </h3>
+                                        <p class="text-sm text-slate-500 mt-2">
+                                            Choose another card to compare side by side.
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        id="compare-modal-close"
+                                        class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 text-slate-400 hover:text-slate-600 hover:border-slate-300 transition-colors"
+                                        aria-label="Close compare modal"
+                                    >
+                                        <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                    </button>
+                                </div>
+
+                                <div class="px-6 py-6">
+                                    <div class="mb-6">
+                                        <p class="text-[11px] font-medium uppercase tracking-widest text-slate-400 mb-3">
+                                            Suggested comparisons
+                                        </p>
+                                        <div id="compare-suggested-list" class="flex flex-wrap items-start gap-x-2.5 gap-y-3"></div>
+                                    </div>
+
+                                    <div>
+                                        <label for="compare-search" class="text-xs font-medium uppercase tracking-widest text-slate-400 block mb-3">
+                                            Or search another card
+                                        </label>
+                                        <input
+                                            id="compare-search"
+                                            type="search"
+                                            placeholder="Search another card"
+                                            class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-cyan-100 focus:border-cyan-200"
+                                        />
+                                        <div id="compare-search-results" class="mt-3 space-y-2"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </section>
+    </div>
+
+    <script
+        id="compare-modal-data"
+        type="application/json"
+        set:html={JSON.stringify(compareModalData)}
+    ></script>
+
+    <script is:inline>
+        const searchInput = document.getElementById("cards-search");
+        const cardsResults = document.getElementById("cards-results");
+        const mobileContainer = document.getElementById("cards-mobile-list");
+        const desktopContainer = document.getElementById("cards-desktop-list");
+        const getResultCards = () => {
+            const useMobile = window.innerWidth < 768;
+            const container = useMobile ? mobileContainer : desktopContainer;
+            return {
+                cards: Array.from(container?.querySelectorAll("[data-card-item]") ?? []),
+                cardsParent: container?.firstElementChild,
+            };
+        };
+        const resultsCount = document.getElementById("results-count");
+        const emptyState = document.getElementById("cards-empty-state");
+        const sectionTitle = document.getElementById("cards-section-title");
+        const sectionSubtitle = document.getElementById("cards-section-subtitle");
+        const filterInputs = Array.from(
+            document.querySelectorAll('input[name="bank"], input[name="credit-score"], input[name="rewards-type"]'),
+        );
+        const mobileFilterInputs = Array.from(
+            document.querySelectorAll('input[name="mobile-bank"], input[name="mobile-credit-score"], input[name="mobile-rewards-type"]'),
+        );
+        const mobileAnnualFeeInputs = Array.from(document.querySelectorAll('input[name="mobile-annual-fee"]'));
+        const floatingFilterBtn = document.getElementById("floating-filter-btn");
+        const filterDrawer = document.getElementById("filter-drawer");
+        const filterDrawerOverlay = document.getElementById("filter-drawer-overlay");
+        const filterDrawerClose = document.getElementById("filter-drawer-close");
+        const filterDrawerApply = document.getElementById("filter-drawer-apply");
+        const filterDrawerReset = document.getElementById("filter-drawer-reset");
+        const mobileQuickChipButtons = Array.from(document.querySelectorAll("[data-mobile-quick]"));
+        const mobileSortBy = document.getElementById("mobile-sort-by");
+        const mobileResultsCount = document.getElementById("mobile-results-count");
+        let activeMobileQuick = null;
+        const quickFilterButtons = Array.from(
+            document.querySelectorAll("[data-quick-filter]"),
+        );
+        const clearAllButton = document.getElementById("clear-all-filters");
+        const annualFeeFilter = document.getElementById("annual-fee-filter");
+        const sortBy = document.getElementById("sort-by");
+        const compareModalDataEl = document.getElementById("compare-modal-data");
+        const compareModalData = compareModalDataEl
+            ? JSON.parse(compareModalDataEl.textContent || "{}")
+            : { cards: [], suggestionsBySlug: {} };
+        const compareOverlay = document.getElementById("compare-modal-overlay");
+        const compareClose = document.getElementById("compare-modal-close");
+        const compareCurrentCard = document.getElementById("compare-modal-current-card");
+        const compareSuggestedList = document.getElementById("compare-suggested-list");
+        const compareSearch = document.getElementById("compare-search");
+        const compareSearchResults = document.getElementById("compare-search-results");
+        const compareTriggers = Array.from(
+            document.querySelectorAll("[data-compare-trigger]"),
+        );
+        let activeQuickFilter = "All";
+        let compareCurrentSlug = null;
+
+        const quickFilterMeta = {
+            All: {
+                title: "All Credit Cards",
+                subtitle: "Browse the full card database with structured filtering.",
+            },
+            Travel: {
+                title: "Best Travel Credit Cards",
+                subtitle: "Top cards for flights, hotels, and vacation spend.",
+            },
+            Dining: {
+                title: "Best Dining Credit Cards",
+                subtitle: "Cards that reward restaurants, food delivery, and dining spend.",
+            },
+            Grocery: {
+                title: "Best Grocery Credit Cards",
+                subtitle: "Cards built for everyday supermarket and grocery spending.",
+            },
+            Gas: {
+                title: "Best Gas Credit Cards",
+                subtitle: "Cards that return strong value on fuel and commuting spend.",
+            },
+            "General Spending": {
+                title: "Best Everyday Spending Cards",
+                subtitle: "Reliable cards for uncategorized purchases and daily use.",
+            },
+            Hotels: {
+                title: "Best Hotel Credit Cards",
+                subtitle: "Cards with stronger hotel rewards, perks, and lodging value.",
+            },
+        };
+
+        const isMobile = () => window.innerWidth < 768;
+        const getCheckedValues = (name) => {
+            const selector = isMobile() ? `input[name="mobile-${name}"]` : `input[name="${name}"]`;
+            return Array.from(document.querySelectorAll(selector))
+                .filter((i) => i.checked)
+                .map((i) => i.value);
+        };
+
+        const matchesAnnualFee = (value, filterValue) => {
+            const fee = Number(value || 0);
+            if (filterValue === "all") return true;
+            if (filterValue === "0") return fee === 0;
+            if (filterValue === "under-95") return fee > 0 && fee < 95;
+            if (filterValue === "under-100") return fee > 0 && fee < 100;
+            if (filterValue === "95-199") return fee >= 95 && fee <= 199;
+            if (filterValue === "200-499") return fee >= 200 && fee <= 499;
+            if (filterValue === "500-plus") return fee >= 500;
+            return true;
+        };
+        const matchesMobileAnnualFee = (feeValue) => {
+            const checked = mobileAnnualFeeInputs.filter((i) => i.checked).map((i) => i.value);
+            if (checked.length === 0) return true;
+            return checked.some((v) => matchesAnnualFee(feeValue, v));
+        };
+        const matchesMobileQuick = (card) => {
+            if (!activeMobileQuick) return true;
+            if (activeMobileQuick === "Travel") return (card.dataset.quickCategories || "").includes("Travel");
+            if (activeMobileQuick === "Dining") return (card.dataset.quickCategories || "").includes("Dining");
+            if (activeMobileQuick === "Cash Back") return card.dataset.rewardsType === "Cash Back";
+            if (activeMobileQuick === "No Annual Fee") return Number(card.dataset.annualFee || 0) === 0;
+            if (activeMobileQuick === "Recommended") return Number(card.dataset.expertScore || 0) >= 85;
+            return true;
+        };
+
+        const updateQuickFilterButtons = () => {
+            quickFilterButtons.forEach((button) => {
+                const isActive =
+                    (button.dataset.quickFilter || "All") === activeQuickFilter;
+                const isAllActive = isActive && activeQuickFilter === "All";
+                const isCategoryActive = isActive && activeQuickFilter !== "All";
+
+                button.classList.toggle("bg-cyan-500", isCategoryActive);
+                button.classList.toggle("border-cyan-500", isCategoryActive);
+                button.classList.toggle("text-white", isCategoryActive);
+                button.classList.toggle("hover:bg-cyan-500", isCategoryActive);
+                button.classList.toggle("hover:border-cyan-500", isCategoryActive);
+                button.classList.toggle("hover:text-white", isCategoryActive);
+
+                button.classList.toggle("bg-slate-100", isAllActive);
+                button.classList.toggle("text-slate-900", isAllActive);
+                button.classList.toggle("hover:bg-slate-100", isAllActive);
+                button.classList.toggle("hover:border-slate-300", isAllActive);
+                button.classList.toggle("hover:text-slate-900", isAllActive);
+
+                button.classList.toggle("border-slate-300", !isCategoryActive);
+                button.classList.toggle("bg-white", !isActive);
+                button.classList.toggle("text-slate-700", !isActive);
+                button.classList.toggle("hover:bg-slate-50", !isActive);
+                button.classList.toggle("hover:border-slate-400", !isActive);
+            });
+        };
+
+        const compareUrlFor = (currentSlug, targetSlug) =>
+            `/cards/compare/${currentSlug}-vs-${targetSlug}`;
+
+        const renderCompareSearchResults = (query = "") => {
+            if (!compareSearchResults || !compareCurrentSlug) return;
+            const normalized = query.trim().toLowerCase();
+            if (!normalized) {
+                compareSearchResults.innerHTML = "";
+                return;
+            }
+            const allowed = new Set(
+                compareModalData.allowedBySlug?.[compareCurrentSlug] || [],
+            );
+
+            const matches = (compareModalData.cards || [])
+                .filter(
+                    (card) =>
+                        card.slug !== compareCurrentSlug &&
+                        allowed.has(card.slug),
+                )
+                .filter((card) =>
+                    !normalized || card.searchText.includes(normalized),
+                )
+                .sort((a, b) => {
+                    const aStarts = a.title.toLowerCase().startsWith(normalized) ? 1 : 0;
+                    const bStarts = b.title.toLowerCase().startsWith(normalized) ? 1 : 0;
+                    return bStarts - aStarts || a.title.localeCompare(b.title);
+                })
+                .slice(0, 6);
+
+            compareSearchResults.innerHTML = matches.length
+                ? matches
+                      .map(
+                          (card) => `
+                            <button
+                                type="button"
+                                class="w-full flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3 text-left hover:border-cyan-200 hover:bg-cyan-50/30 transition-colors"
+                                data-compare-target="${card.slug}"
+                            >
+                                <span>
+                                    <span class="block text-sm font-semibold text-slate-900">${card.title}</span>
+                                    <span class="block text-xs text-slate-500">${card.issuer}</span>
+                                </span>
+                                <span class="text-xs font-semibold text-cyan-600">Compare</span>
+                            </button>
+                        `,
+                      )
+                      .join("")
+                : normalized
+                ? `
+                    <div class="rounded-xl border border-dashed border-slate-300 px-4 py-5 text-sm text-slate-500 text-center">
+                        No cards found for that search.
+                    </div>
+                `
+                : "";
+        };
+
+        const renderCompareSuggestions = () => {
+            if (!compareSuggestedList || !compareCurrentSlug) return;
+            const suggestions =
+                compareModalData.suggestionsBySlug?.[compareCurrentSlug] || [];
+
+            compareSuggestedList.innerHTML = suggestions.length
+                ? suggestions
+                      .map(
+                          (card) => `
+                            <button
+                                type="button"
+                                class="inline-flex items-center rounded-full border border-slate-200 px-3 py-2 text-left text-slate-700 cursor-pointer hover:border-cyan-300 hover:bg-cyan-50/50 hover:text-slate-900 transition-colors"
+                                data-compare-target="${card.slug}"
+                            >
+                                <span class="block text-xs font-semibold text-slate-700">${card.title}</span>
+                            </button>
+                        `,
+                      )
+                      .join("")
+                : `
+                    <div class="w-full rounded-xl border border-dashed border-slate-300 px-4 py-5 text-sm text-slate-500 text-center">
+                        No suggested comparisons yet. Search another card below.
+                    </div>
+                `;
+        };
+
+        const openCompareModal = (slug) => {
+            compareCurrentSlug = slug;
+            const currentCard = (compareModalData.cards || []).find(
+                (card) => card.slug === slug,
+            );
+            if (compareCurrentCard && currentCard) {
+                compareCurrentCard.textContent = currentCard.title;
+            }
+            renderCompareSuggestions();
+            if (compareSearch) compareSearch.value = "";
+            renderCompareSearchResults("");
+            compareOverlay?.classList.remove("hidden");
+            document.body.classList.add("overflow-hidden");
+            compareSearch?.focus();
+        };
+
+        const closeCompareModal = () => {
+            compareOverlay?.classList.add("hidden");
+            document.body.classList.remove("overflow-hidden");
+            compareCurrentSlug = null;
+        };
+
+        const applyFilters = () => {
+            const { cards: resultCards, cardsParent } = getResultCards();
+            const searchTerm = searchInput.value.trim().toLowerCase();
+            const selectedBanks = getCheckedValues("bank");
+            const selectedScores = getCheckedValues("credit-score");
+            const selectedRewards = getCheckedValues("rewards-type");
+            const annualFeeValue = isMobile() ? null : (annualFeeFilter?.value ?? "all");
+            const sortValue = isMobile() ? (mobileSortBy?.value ?? "recommended") : (sortBy?.value ?? "recommended");
+
+            let visibleCount = 0;
+
+            resultCards.forEach((card) => {
+                const quickCategories = (card.dataset.quickCategories || "").split("|");
+                const matchesSearch =
+                    !searchTerm || card.dataset.search.includes(searchTerm);
+                const matchesBank =
+                    selectedBanks.length === 0 ||
+                    selectedBanks.includes(card.dataset.bank);
+                const matchesScore =
+                    selectedScores.length === 0 ||
+                    selectedScores.includes(card.dataset.creditScore);
+                const matchesRewards =
+                    selectedRewards.length === 0 ||
+                    selectedRewards.includes(card.dataset.rewardsType);
+                const matchesQuickFilter = isMobile()
+                    ? matchesMobileQuick(card)
+                    : (activeQuickFilter === "All" || quickCategories.includes(activeQuickFilter));
+                const matchesAnnualFeeFilter = isMobile()
+                    ? matchesMobileAnnualFee(card.dataset.annualFee)
+                    : matchesAnnualFee(card.dataset.annualFee, annualFeeValue);
+
+                const visible =
+                    matchesSearch &&
+                    matchesBank &&
+                    matchesScore &&
+                    matchesRewards &&
+                    matchesQuickFilter &&
+                    matchesAnnualFeeFilter;
+
+                card.classList.toggle("hidden", !visible);
+                if (visible) visibleCount += 1;
+            });
+
+            const visibleCards = resultCards.filter(
+                (card) => !card.classList.contains("hidden"),
+            );
+            const sortedCards = [...visibleCards].sort((a, b) => {
+                if (sortValue === "annual-fee-low") {
+                    return Number(a.dataset.annualFee) - Number(b.dataset.annualFee);
+                }
+                if (sortValue === "annual-fee-high") {
+                    return Number(b.dataset.annualFee) - Number(a.dataset.annualFee);
+                }
+                if (sortValue === "welcome-offer-low") {
+                    return Number(a.dataset.welcomeOffer) - Number(b.dataset.welcomeOffer);
+                }
+                if (sortValue === "welcome-offer-high") {
+                    return Number(b.dataset.welcomeOffer) - Number(a.dataset.welcomeOffer);
+                }
+                if (sortValue === "expert-score") {
+                    return Number(b.dataset.expertScore) - Number(a.dataset.expertScore);
+                }
+                if (sortValue === "name") {
+                    return (a.dataset.title || "").localeCompare(b.dataset.title || "");
+                }
+                return Number(b.dataset.expertScore) - Number(a.dataset.expertScore);
+            });
+            sortedCards.forEach((card) => cardsParent?.appendChild(card));
+
+            resultsCount.textContent = String(visibleCount);
+            if (mobileResultsCount) mobileResultsCount.textContent = String(visibleCount);
+            emptyState.classList.toggle("hidden", visibleCount !== 0);
+
+            const meta = quickFilterMeta[activeQuickFilter] || quickFilterMeta.All;
+            if (sectionTitle) sectionTitle.textContent = meta.title;
+            if (sectionSubtitle) sectionSubtitle.textContent = meta.subtitle;
+        };
+
+        searchInput?.addEventListener("input", applyFilters);
+        filterInputs.forEach((input) =>
+            input.addEventListener("change", applyFilters),
+        );
+        quickFilterButtons.forEach((button) =>
+            button.addEventListener("click", () => {
+                activeQuickFilter = button.dataset.quickFilter || "All";
+                updateQuickFilterButtons();
+                applyFilters();
+            }),
+        );
+        clearAllButton?.addEventListener("click", () => {
+            activeQuickFilter = "All";
+            if (searchInput) searchInput.value = "";
+            filterInputs.forEach((input) => {
+                input.checked = false;
+            });
+            if (annualFeeFilter) annualFeeFilter.value = "all";
+            if (sortBy) sortBy.value = "recommended";
+            updateQuickFilterButtons();
+            applyFilters();
+        });
+        annualFeeFilter?.addEventListener("change", applyFilters);
+        sortBy?.addEventListener("change", applyFilters);
+        mobileSortBy?.addEventListener("change", applyFilters);
+
+        mobileQuickChipButtons.forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const chip = btn.dataset.mobileQuick;
+                activeMobileQuick = activeMobileQuick === chip ? null : chip;
+                mobileQuickChipButtons.forEach((b) => b.removeAttribute("data-active"));
+                if (activeMobileQuick) {
+                    const activeBtn = mobileQuickChipButtons.find((b) => b.dataset.mobileQuick === activeMobileQuick);
+                    if (activeBtn) activeBtn.setAttribute("data-active", "");
+                }
+                applyFilters();
+            });
+        });
+
+        const openFilterDrawer = () => {
+            filterDrawerOverlay?.classList.remove("opacity-0", "pointer-events-none");
+            filterDrawerOverlay?.classList.add("opacity-100");
+            filterDrawer?.classList.remove("translate-y-full");
+            floatingFilterBtn?.classList.add("invisible");
+            document.body.classList.add("overflow-hidden");
+        };
+        const closeFilterDrawer = () => {
+            filterDrawerOverlay?.classList.add("opacity-0", "pointer-events-none");
+            filterDrawerOverlay?.classList.remove("opacity-100");
+            filterDrawer?.classList.add("translate-y-full");
+            floatingFilterBtn?.classList.remove("invisible");
+            document.body.classList.remove("overflow-hidden");
+        };
+        floatingFilterBtn?.addEventListener("click", openFilterDrawer);
+        filterDrawerClose?.addEventListener("click", closeFilterDrawer);
+        filterDrawerOverlay?.addEventListener("click", closeFilterDrawer);
+        filterDrawerApply?.addEventListener("click", () => {
+            applyFilters();
+            closeFilterDrawer();
+        });
+        filterDrawerReset?.addEventListener("click", () => {
+            mobileFilterInputs.forEach((i) => { i.checked = false; });
+            mobileAnnualFeeInputs.forEach((i) => { i.checked = false; });
+            applyFilters();
+            closeFilterDrawer();
+        });
+        compareTriggers.forEach((button) =>
+            button.addEventListener("click", () => {
+                const slug = button.dataset.compareTrigger;
+                if (slug) openCompareModal(slug);
+            }),
+        );
+        compareClose?.addEventListener("click", closeCompareModal);
+        compareOverlay?.addEventListener("click", (event) => {
+            if (event.target === compareOverlay) closeCompareModal();
+        });
+        compareSearch?.addEventListener("input", (event) => {
+            renderCompareSearchResults(event.target.value);
+        });
+        document.addEventListener("click", (event) => {
+            const target = event.target.closest("[data-compare-target]");
+            if (!target || !compareCurrentSlug) return;
+            const compareSlug = target.dataset.compareTarget;
+            if (!compareSlug) return;
+            window.location.href = compareUrlFor(compareCurrentSlug, compareSlug);
+        });
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && compareCurrentSlug) closeCompareModal();
+            if (event.key === "Escape" && filterDrawer && !filterDrawer.classList.contains("translate-y-full")) closeFilterDrawer();
+        });
+        window.addEventListener("resize", () => {
+            if (filterDrawer && !filterDrawer.classList.contains("translate-y-full") && window.innerWidth >= 768) closeFilterDrawer();
+            applyFilters();
+        });
+        updateQuickFilterButtons();
+    </script>
+</Layout>

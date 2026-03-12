@@ -1,0 +1,414 @@
+---
+import { getCollection } from "astro:content";
+import { Image } from "astro:assets";
+import Layout from "../../layouts/Layout.astro";
+import MobileCardList from "../../components/card-list/MobileCardList.astro";
+import MobileFeaturedCardList from "../../components/card-list/MobileFeaturedCardList.astro";
+import RectangleCardList from "../../components/card-list/RectangleCardList.astro";
+
+export async function getStaticPaths() {
+    const entries = (await getCollection("best-for" as any)) as any[];
+    return entries.map((entry: any) => ({
+        params: { slug: entry.id.split("/").pop()?.replace(/\.md$/, "") ?? entry.id },
+        props: { entry },
+    }));
+}
+
+const { entry } = Astro.props as { entry: any };
+const allCards = await getCollection("cards");
+const allBestForEntries = (await getCollection("best-for" as any)) as any[];
+
+const getCardSlug = (card: any) =>
+    card.id.split("/").pop()?.replace(/\.md$/, "") ?? card.slug;
+
+const cardsBySlug = new Map(
+    allCards.map((card) => [getCardSlug(card), card]),
+);
+const availableBestForSlugs = new Set(
+    allBestForEntries.map((item: any) => item.id.split("/").pop()?.replace(/\.md$/, "") ?? item.id),
+);
+
+const formattedLastUpdated = entry.data.last_updated
+    ? new Date(`${entry.data.last_updated}T00:00:00`).toLocaleDateString("en-US", {
+          month: "long",
+          day: "numeric",
+          year: "numeric",
+      })
+    : null;
+
+const formatWelcomeOffer = (card: any) => {
+    const bonus = card.data.welcome_offer?.bonus;
+    if (!bonus) return null;
+
+    const amount =
+        bonus >= 1000 && bonus % 1000 === 0
+            ? `${bonus / 1000}k`
+            : bonus.toLocaleString();
+
+    return `${amount} ${card.data.welcome_offer?.currency ?? "points"}`;
+};
+
+const toTitleCase = (value: string) =>
+    value.replace(/[_-]/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
+
+const badgeFor = (card: any) => {
+    const tags = card.data.tags ?? [];
+    if (tags.length > 0) {
+        const first = tags[0];
+        const label = first === "cashback" ? "cash back" : toTitleCase(first);
+        return `Best for ${label}`;
+    }
+    if (card.data.best_for?.length) {
+        const first = card.data.best_for[0];
+        return first.length > 32 ? `${first.slice(0, 32)}...` : first;
+    }
+    return null;
+};
+
+const topHighlights = (card: any) => {
+    const earn = card.data.rewards?.earn ?? [];
+    const items: string[] = [];
+    const seen = new Set<string>();
+    let rewardItemsCount = 0;
+
+    if (card.data.welcome_offer?.bonus) {
+        const offerLabel = `${Math.round(card.data.welcome_offer.bonus / 1000)}k ${card.data.welcome_offer.currency ?? "points"} welcome offer`;
+        seen.add(offerLabel);
+        items.push(offerLabel);
+    }
+
+    for (const item of earn) {
+        if (item.multiplier <= 1) continue;
+        const label =
+            item.channel === "chase_travel"
+                ? `${item.multiplier}x travel portal`
+                : `${item.multiplier}x ${item.category}`;
+        if (seen.has(label)) continue;
+        seen.add(label);
+        items.push(label);
+        rewardItemsCount += 1;
+        if (rewardItemsCount === 2) break;
+    }
+
+    if (card.data.fees?.foreign_txn_fee === 0) items.push("No FTF");
+
+    return items.slice(0, 4);
+};
+
+const quickPickSlugs = new Set(
+    (entry.data.quick_picks ?? []).map((p: { card: string }) => p.card),
+);
+const quickPicks = entry.data.quick_picks
+    .map((pick: { card: string; label?: string; blurb?: string }) => {
+        const card = cardsBySlug.get(pick.card);
+        if (!card) return null;
+        return {
+            pick,
+            card,
+            slug: pick.card,
+            highlights: topHighlights(card),
+        };
+    })
+    .filter(Boolean);
+
+// Exclude cards already in Top Picks to avoid duplicates
+const fullRecommendations = entry.data.full_recommendations
+    .filter((item: { card: string }) => !quickPickSlugs.has(item.card))
+    .map((item: { card: string; verdict?: string; highlights?: string[] }) => {
+        const card = cardsBySlug.get(item.card);
+        if (!card) return null;
+        return {
+            card,
+            slug: item.card,
+            verdict:
+                item.verdict ??
+                "Recommended for readers comparing rewards, fees, and practical travel value.",
+            highlights: (item.highlights?.slice(0, 3) ?? topHighlights(card).slice(0, 3)),
+        };
+    })
+    .filter(Boolean);
+---
+
+<Layout title={entry.data.title} description={entry.data.subtitle}>
+    <style is:global>
+        @media (max-width: 768px) {
+            .best-for-section {
+                padding-top: 16px;
+            }
+            .best-for-hero {
+                padding-top: 8px;
+                padding-bottom: 12px;
+                margin-bottom: 16px;
+            }
+            .best-for-hero h1 {
+                font-size: 28px;
+                line-height: 1.2;
+                margin-bottom: 8px;
+            }
+            .best-for-hero-desc {
+                font-size: 15px;
+                line-height: 1.4;
+            }
+            .best-for-hero p {
+                margin-bottom: 6px;
+            }
+            .best-for-hero-updated {
+                font-size: 13px;
+                color: #64748b;
+            }
+            .best-for-hero-editorial {
+                display: none;
+            }
+            .best-for-quick-picks {
+                margin-top: 10px;
+            }
+        }
+    </style>
+    <div class="bg-slate-50 min-h-screen">
+        <section class="best-for-section max-w-6xl mx-auto px-6 py-10 md:py-12">
+            <div class="best-for-hero relative overflow-hidden px-1 py-8 md:py-10 mb-8">
+                <div class="max-w-3xl relative z-10">
+                    <h1 class="text-4xl md:text-5xl font-black tracking-tight text-slate-900 mb-4">
+                        {entry.data.title}
+                    </h1>
+                    <p class="best-for-hero-desc text-lg text-slate-600 leading-relaxed mb-4">
+                        {entry.data.subtitle}
+                    </p>
+                    {formattedLastUpdated && (
+                        <p class="best-for-hero-updated text-sm text-slate-500 mb-1">
+                            Last updated: {formattedLastUpdated}
+                        </p>
+                    )}
+                    {entry.data.updated_note && (
+                        <p class="best-for-hero-editorial text-sm text-slate-400">{entry.data.updated_note}</p>
+                    )}
+                </div>
+
+                <div class="absolute right-0 top-0 bottom-0 w-[280px] md:w-[360px] opacity-20 pointer-events-none">
+                    <svg viewBox="0 0 520 220" class="w-full h-full text-slate-300" fill="none">
+                        <path
+                            d="M70 74c54 5 95 24 138 61"
+                            stroke="currentColor"
+                            stroke-width="10"
+                            stroke-linecap="round"
+                            opacity="0.45"
+                        />
+                        <path
+                            d="M42 116c50 0 93 11 133 35"
+                            stroke="currentColor"
+                            stroke-width="8"
+                            stroke-linecap="round"
+                            opacity="0.25"
+                        />
+                        <path
+                            d="M425 63c10-3 20 2 23 12 3 10-3 20-13 23l-86 25 23 60-20 6-49-30-67 19-8 35-15 5-8-34-36 10-22-16 37-11-18-31 14-4 28 22 66-19-22-54 19-6 48 47 86-25Z"
+                            fill="currentColor"
+                        />
+                    </svg>
+                </div>
+            </div>
+
+            <section class="best-for-quick-picks mb-10 -mt-2 md:-mt-3">
+                <h2 class="text-xl font-black tracking-tight text-slate-900 mb-4">Top Picks</h2>
+                <div class="md:hidden">
+                    <MobileFeaturedCardList
+                        cards={quickPicks.map(({ pick, card, slug }: any) => ({
+                            slug,
+                            title: card.data.title,
+                            image: card.data.image,
+                            label: pick.label,
+                            blurb: pick.blurb ?? card.data.subtitle ?? "Independent card recommendation.",
+                            annualFee: card.data.fees?.annual_fee === 0 ? "No annual fee" : `$${card.data.fees?.annual_fee ?? "—"}`,
+                            welcomeOffer: formatWelcomeOffer(card) ?? "",
+                            referralUrl: card.data.referral_url ?? "#",
+                            expertScore: card.data.expert_score,
+                        }))}
+                    />
+                </div>
+                <div class="hidden md:grid md:grid-cols-3 gap-5">
+                    {quickPicks.map(({ pick, card, slug }: any) => (
+                        <article class="rounded-2xl border border-slate-200 bg-white px-4 pt-3.5 pb-4 shadow-sm">
+                            <div class="relative aspect-[2.42] rounded-xl overflow-hidden border border-slate-200 bg-slate-100 mb-2">
+                                {pick.label && (
+                                    <div class="absolute left-0 top-0 z-10 rounded-br-lg bg-cyan-50/75 px-2 py-1 leading-none backdrop-blur-[2px]">
+                                        <span class="block text-[10px] font-medium text-slate-600">
+                                            {pick.label}
+                                        </span>
+                                    </div>
+                                )}
+                                {typeof card.data.image === "object" ? (
+                                    <Image
+                                        src={card.data.image}
+                                        alt={card.data.title}
+                                        width={480}
+                                        height={280}
+                                        class="w-full h-full object-cover"
+                                    />
+                                ) : (
+                                    <img
+                                        src={card.data.image}
+                                        alt={card.data.title}
+                                        class="w-full h-full object-cover"
+                                    />
+                                )}
+                            </div>
+
+                            <h3 class="text-[23px] leading-tight font-black tracking-tight text-slate-900 mb-0.5">
+                                {card.data.title}
+                            </h3>
+                            <div class="mb-3 grid grid-cols-2 gap-4 border-t border-slate-100 pt-3">
+                                <div class="min-w-0">
+                                    <div class="min-h-[40px] mb-1 flex items-end">
+                                        <p class:list={[
+                                            "tracking-tight text-slate-900 leading-none",
+                                            card.data.fees?.annual_fee === 0
+                                                ? "text-[22px] font-bold"
+                                                : "text-[22px] font-black",
+                                        ]}>
+                                            {card.data.fees?.annual_fee === 0
+                                                ? "No annual fee"
+                                                : `$${card.data.fees?.annual_fee ?? "—"}`}
+                                        </p>
+                                    </div>
+                                    <p class="text-[11px] uppercase tracking-[0.08em] text-slate-400">
+                                        annual fee
+                                    </p>
+                                </div>
+
+                                {formatWelcomeOffer(card) && (
+                                    <div class="min-w-0 text-right">
+                                        <div class="min-h-[40px] mb-1 flex items-end justify-end">
+                                            <p class="text-[20px] font-bold tracking-tight text-slate-900 leading-none">
+                                                {formatWelcomeOffer(card)}
+                                            </p>
+                                        </div>
+                                        <p class="text-[11px] uppercase tracking-[0.08em] text-slate-400">
+                                            welcome offer
+                                        </p>
+                                    </div>
+                                )}
+                            </div>
+                            <p class="text-sm text-slate-600 leading-relaxed mb-4">
+                                {pick.blurb ?? card.data.subtitle ?? "Independent card recommendation."}
+                            </p>
+
+                            <div class="flex flex-wrap items-center gap-2">
+                                <a
+                                    href={`/cards/${slug}`}
+                                    class="inline-flex items-center justify-center rounded-md border border-slate-300 px-4 py-1.5 text-sm font-medium text-slate-700 hover:border-slate-400 hover:bg-slate-50 transition-colors"
+                                >
+                                    View Review
+                                </a>
+                                <a
+                                    href={card.data.referral_url ?? "#"}
+                                    class="inline-flex items-center justify-center rounded-md bg-cyan-500 px-4 py-1.5 text-sm font-medium text-white hover:bg-cyan-600 transition-colors"
+                                >
+                                    Apply Now
+                                </a>
+                            </div>
+                        </article>
+                    ))}
+                </div>
+            </section>
+
+            {fullRecommendations.length > 0 && (
+            <section class="mb-10">
+                <h2 class="text-xl font-black tracking-tight text-slate-900 mb-4">Full Recommendations List</h2>
+                <p class="text-sm text-slate-500 leading-relaxed mb-4">
+                    A broader list of recommended travel cards based on rewards, fees, and overall value.
+                </p>
+                <div class="md:hidden">
+                    <MobileCardList
+                        cardHrefBase="/cards"
+                        cards={fullRecommendations.map(({ card, slug }: any, index: number) => ({
+                            slug,
+                            title: card.data.title,
+                            bank: card.data.issuer ?? "Unknown",
+                            expertScore: card.data.expert_score ?? 0,
+                            image: card.data.image,
+                            welcomeBonus: formatWelcomeOffer(card) ? `${formatWelcomeOffer(card)} bonus` : "—",
+                            annualFee: card.data.fees?.annual_fee === 0 ? "No annual fee" : `$${card.data.fees?.annual_fee ?? "—"}`,
+                            badge: badgeFor(card) ?? "",
+                            referralUrl: card.data.referral_url ?? "#",
+                            rank: index + 1,
+                        }))}
+                    />
+                </div>
+                <div class="hidden md:block">
+                    <RectangleCardList
+                        cards={fullRecommendations.map(({ card, slug, verdict, highlights }: any) => ({
+                            slug,
+                            title: card.data.title,
+                            image: card.data.image,
+                            verdict,
+                            highlights,
+                            annualFee: card.data.fees?.annual_fee === 0 ? "No annual fee" : `$${card.data.fees?.annual_fee ?? "—"}`,
+                            annualFeeLabel: card.data.fees?.annual_fee !== 0 ? "annual fee" : undefined,
+                            tags: card.data.tags ?? [],
+                            referralUrl: card.data.referral_url ?? "#",
+                        }))}
+                    />
+                </div>
+            </section>
+            )}
+
+            <section class="grid lg:grid-cols-[1.05fr_1fr] gap-6 mb-10">
+                <div class="rounded-2xl border border-slate-200 bg-white p-6">
+                    <h2 class="text-xl font-black tracking-tight text-slate-900 mb-4">How we chose these cards</h2>
+                    <p class="text-sm text-slate-500 leading-relaxed mb-4">
+                        Our picks prioritize rewards, flexibility, fees, and real-world travel value.
+                    </p>
+                    <ul class="space-y-3">
+                        {entry.data.how_we_chose.map((item: string) => (
+                            <li class="flex items-start gap-3 text-sm text-slate-600 leading-relaxed">
+                                <svg class="w-4 h-4 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"></path></svg>
+                                <span>{item}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+
+                <div class="rounded-2xl border border-slate-200 bg-white p-6">
+                    <h2 class="text-xl font-black tracking-tight text-slate-900 mb-4">FAQs</h2>
+                    <div class="space-y-3">
+                        {(entry.data.faqs ?? []).map((faq: { question: string; answer: string }) => (
+                            <details class="group overflow-hidden rounded-xl border border-slate-200 bg-white transition-colors hover:border-slate-300 hover:bg-slate-50/40 open:border-slate-300 open:bg-slate-50/40">
+                                <summary class="list-none flex items-center justify-between gap-4 cursor-pointer px-4 py-3.5 text-sm font-semibold text-slate-800">
+                                    <span>{faq.question}</span>
+                                    <svg class="w-4 h-4 text-slate-400 transition-[transform,color] duration-150 group-hover:text-slate-500 group-open:rotate-90 group-open:text-slate-600" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+                                </summary>
+                                <div class="border-t border-slate-200/60 px-4 pt-4 pb-4">
+                                    <p class="text-sm text-slate-500 leading-7">
+                                        {faq.answer}
+                                    </p>
+                                </div>
+                            </details>
+                        ))}
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <h2 class="text-xl font-black tracking-tight text-slate-900 mb-4">Related Best For Pages</h2>
+                <div class="flex flex-wrap gap-3">
+                    {(entry.data.related_pages ?? []).map((page: { title: string; slug: string }) =>
+                        availableBestForSlugs.has(page.slug) ? (
+                            <a
+                                href={`/best-credit-cards/${page.slug}`}
+                                class="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 transition-colors"
+                            >
+                                {page.title}
+                            </a>
+                        ) : (
+                            <span
+                                class="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-500"
+                            >
+                                {page.title}
+                            </span>
+                        ),
+                    )}
+                </div>
+            </section>
+        </section>
+    </div>
+</Layout>

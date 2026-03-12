@@ -1,0 +1,92 @@
+---
+interface Props {
+    cardId: string;
+    cardTitle: string;
+    articles: Array<{ id: string; data: { title: string; description?: string } }>;
+}
+const { cardId, cardTitle, articles } = Astro.props;
+const list = articles.slice(0, 5);
+function toTitleCase(s: string): string {
+    return s.replace(/\b\w/g, (c) => c.toUpperCase());
+}
+---
+
+<section id="related-guides" class="bg-white border border-slate-200 rounded-[28px] md:rounded-lg overflow-hidden shadow-sm md:shadow-none scroll-mt-24">
+    <div class="border-b border-slate-200 px-4 py-4 md:px-6 flex flex-col md:flex-row md:items-start md:justify-between gap-2">
+        <div>
+            <h2 class="text-[24px] md:text-[16px] font-bold tracking-tight text-slate-950 leading-tight">Related Guides</h2>
+            <p class="mt-1 text-[13px] leading-6 text-slate-500">Deep-dive guides about points, transfer partners, and strategy.</p>
+        </div>
+        <a href={`/cards/${cardId}/guides`} class="hidden md:inline text-sm font-semibold text-cyan-600 hover:underline shrink-0">View all guides →</a>
+    </div>
+    {list.length > 0 ? (
+        <div class="p-4 md:px-6 md:pt-4 md:pb-6">
+            <ul role="list" class="space-y-2.5 md:guide-list">
+                {list.map((article) => {
+                    const parts = article.id.split("/");
+                    const slugPart = parts[parts.length - 1].replace(/\.md$/, "").replace(/^\d+-/, "");
+                    const href = `/cards/${cardId}/${slugPart}`;
+                    return (
+                        <li>
+                            <a href={href} class="block rounded-2xl border border-slate-200 px-3.5 py-3.5 transition hover:bg-slate-50 md:guide-item md:rounded-lg md:border-0 md:px-3 md:-mx-3 md:py-5 group">
+                                <div class="text-[16px] font-bold leading-6 text-slate-950 md:guide-item-title">{toTitleCase(article.data.title)}</div>
+                                {article.data.description && (
+                                    <p class="mt-1.5 text-[12px] leading-5 text-slate-600 md:guide-item-desc">{article.data.description}</p>
+                                )}
+                                <div class="mt-2.5 text-[12px] font-medium text-cyan-600 md:guide-link">Read guide →</div>
+                            </a>
+                        </li>
+                    );
+                })}
+            </ul>
+        </div>
+    ) : (
+        <div class="px-6 py-6">
+            <p class="text-sm text-slate-500">No guides for this card yet.</p>
+            <a href={`/cards/${cardId}/guides`} class="inline-block mt-2 text-sm text-cyan-600 hover:underline">Browse all guides →</a>
+        </div>
+    )}
+</section>
+<style>
+.guide-item {
+  border-bottom: 1px solid #f9fafb;
+  display: block;
+  padding: 22px 0;
+}
+.guide-list li:last-child .guide-item {
+  border-bottom: none;
+}
+.guide-item:hover {
+  background: #fafbfc;
+}
+.guide-item-title {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #101828;
+  transition: color 0.15s;
+}
+.guide-item:hover .guide-item-title {
+  color: #0891b2;
+}
+.guide-item-desc {
+  font-size: 13px;
+  font-weight: 400;
+  color: #64748b;
+  line-height: 1.5;
+  margin-top: 4px;
+}
+.guide-link {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 500;
+  color: #556b7a;
+  margin-top: 5px;
+}
+.guide-arrow {
+  margin-left: 2px;
+}
+.guide-item:hover .guide-link {
+  color: #475569;
+}
+</style>

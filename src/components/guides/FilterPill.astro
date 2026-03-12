@@ -1,0 +1,31 @@
+---
+interface Props {
+  label: string;
+  active?: boolean;
+  href?: string;
+}
+const { label, active = false, href } = Astro.props;
+---
+
+{href ? (
+  <a
+    href={href}
+    class:list={[
+      "filter-pill inline-flex items-center rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors",
+      active
+        ? "bg-slate-900 text-white"
+        : "bg-white border border-slate-200/80 text-slate-600 hover:border-slate-300 hover:bg-slate-50",
+    ]}
+  >
+    {label}
+  </a>
+) : (
+  <span
+    class:list={[
+      "filter-pill inline-flex items-center rounded-full px-3 py-1.5 text-[12px] font-medium",
+      active ? "bg-slate-900 text-white" : "bg-slate-50 text-slate-600 border border-slate-200/80",
+    ]}
+  >
+    {label}
+  </span>
+)}

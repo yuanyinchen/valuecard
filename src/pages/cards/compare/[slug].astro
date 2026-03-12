@@ -1,0 +1,710 @@
+---
+import { getCollection } from "astro:content";
+import { Image } from "astro:assets";
+import Layout from "../../../layouts/Layout.astro";
+
+export async function getStaticPaths() {
+    const compareCollection = (await getCollection("compare" as any)) as any[];
+    const relationsEntry = compareCollection.find(
+        (entry: any) => entry.data?.type === "relations",
+    );
+    const comparisonEntries = compareCollection.filter(
+        (entry: any) => entry.data?.type === "comparison",
+    );
+    const pairs =
+        relationsEntry?.data?.pairs ??
+        comparisonEntries.map((entry: any) => ({
+            card_a: entry.data.card_a,
+            card_b: entry.data.card_b,
+        }));
+
+    return pairs.flatMap((pair: { card_a: string; card_b: string }) => [
+        {
+            params: { slug: `${pair.card_a}-vs-${pair.card_b}` },
+            props: { slugA: pair.card_a, slugB: pair.card_b },
+        },
+        {
+            params: { slug: `${pair.card_b}-vs-${pair.card_a}` },
+            props: { slugA: pair.card_b, slugB: pair.card_a },
+        },
+    ]);
+}
+
+const { slugA, slugB }: { slugA: string; slugB: string } = Astro.props;
+const getCardSlug = (c: any) => c.id.split("/").pop()?.replace(/\.md$/, "") ?? c.slug ?? "";
+const cards = await getCollection("cards");
+
+// Load compare content (expert summary + FAQs) — matches either card order
+const compareCollection = (await getCollection("compare" as any)) as any[];
+const compareRelationsEntry = compareCollection.find(
+    (entry: any) => entry.data?.type === "relations",
+);
+const compareEntries = compareCollection.filter(
+    (entry: any) => entry.data?.type === "comparison",
+) as any[];
+const allowedPairs =
+    compareRelationsEntry?.data?.pairs ??
+    compareEntries.map((entry: any) => ({
+        card_a: entry.data.card_a,
+        card_b: entry.data.card_b,
+    }));
+const isAllowedPair = allowedPairs.some(
+    (pair: { card_a: string; card_b: string }) =>
+        (pair.card_a === slugA && pair.card_b === slugB) ||
+        (pair.card_a === slugB && pair.card_b === slugA),
+);
+if (!isAllowedPair) return Astro.redirect("/cards");
+
+const compareEntry = compareEntries.find((e: any) => {
+    const d = e.data;
+    return (d.card_a === slugA && d.card_b === slugB) || (d.card_a === slugB && d.card_b === slugA);
+});
+const expertSummary: string | null = compareEntry?.data?.expert_summary ?? null;
+const faqs: { question: string; answer: string }[] = compareEntry?.data?.faqs ?? [];
+const cardA = cards.find((c) => getCardSlug(c) === slugA);
+const cardB = cards.find((c) => getCardSlug(c) === slugB);
+if (!cardA || !cardB) return Astro.redirect("/cards");
+const dA = cardA.data;
+const dB = cardB.data;
+const titleA = dA.title;
+const titleB = dB.title;
+const year = new Date().getFullYear();
+
+function fmtFee(f: { annual_fee?: number } | undefined) { return f?.annual_fee != null ? `$${f.annual_fee}` : "$95"; }
+function fmtWelcome(wo: { bonus?: number; currency?: string } | undefined) {
+    if (wo?.bonus) return `${(wo.bonus / 1000).toFixed(0)}k ${wo.currency ?? "points"}`;
+    return "50k points";
+}
+function fmtPointsValue(pv: { typical_cpp?: { min?: number; max?: number } } | undefined) {
+    const t = pv?.typical_cpp;
+    if (t?.min != null && t?.max != null) return `${t.min}–${t.max}¢`;
+    if (t?.min != null) return `≥${t.min}¢`;
+    if (t?.max != null) return `≤${t.max}¢`;
+    return "1–1.5¢";
+}
+function expertScore(d: any) { const s = d.expert_score; return s != null ? (s / 10).toFixed(1) : "8.0"; }
+function cardTitleLines(title: string) {
+    const parts = title.trim().split(/\s+/);
+    if (parts.length <= 1) return { line1: title.toUpperCase(), line2: "" };
+    const line2 = parts.pop()!.toUpperCase();
+    return { line1: parts.join(" ").toUpperCase(), line2 };
+}
+function starRating(scoreStr: string) { const n = parseFloat(scoreStr); return Number.isFinite(n) ? Math.round((n / 2) * 10) / 10 : 4; }
+
+const applyUrlA = dA.referral_url ?? `/cards/${slugA}`;
+const applyUrlB = dB.referral_url ?? `/cards/${slugB}`;
+const networkA = dA.network ?? "Visa";
+const networkB = dB.network ?? "Visa";
+const cardLinesA = cardTitleLines(titleA);
+const cardLinesB = cardTitleLines(titleB);
+const starsA = starRating(expertScore(dA));
+const starsB = starRating(expertScore(dB));
+
+const rows = [
+    { label: "Annual fee", valA: fmtFee(dA.fees), valB: fmtFee(dB.fees) },
+    { label: "Welcome offer", valA: fmtWelcome(dA.welcome_offer), valB: fmtWelcome(dB.welcome_offer) },
+    { label: "Points value", valA: fmtPointsValue(dA.points_value), valB: fmtPointsValue(dB.points_value) },
+    { label: "Transfer partners", valA: (dA.points_value?.partners?.length ? "Yes" : "No"), valB: (dB.points_value?.partners?.length ? "Yes" : "No") },
+    { label: "Expert score", valA: expertScore(dA), valB: expertScore(dB) },
+];
+
+type EarnItem = { multiplier: number; category: string; channel?: string; exclusions?: string[]; cap?: { amount?: number | null; period?: string | null }; notes?: string };
+function matchCat(e: EarnItem, k: string) {
+    const c = (e.category ?? "").toLowerCase(); const q = k.toLowerCase();
+    if (q === "other") return c === "other" || c === "everything else";
+    return c === q;
+}
+function formatCap(cap: { amount?: number | null; period?: string | null } | undefined): string | undefined {
+    if (!cap) return undefined;
+    if (cap.amount != null && cap.amount > 0) return `up to $${cap.amount.toLocaleString()}/${(cap.period || "qtr").replace(/year|yr/i, "yr")}`;
+    if (cap.period) return `per ${cap.period}`;
+    return undefined;
+}
+function getBestEarn(earn: EarnItem[] | undefined, catKey: string): { mult: number; scope: string; cap?: string; exclusions: string[]; notes?: string } | null {
+    if (!earn) return null;
+    const items = earn.filter((e) => matchCat(e, catKey)).sort((a, b) => b.multiplier - a.multiplier);
+    if (items.length === 0) return catKey === "other" ? { mult: 1, scope: "", exclusions: [] } : null;
+    const best = items[0];
+    let scope = "";
+    const ch = (best.channel || "").toLowerCase();
+    const nt = (best.notes || "").toLowerCase();
+    if (ch.includes("travel") || ch.includes("portal") || nt.includes("portal")) scope = "Portal";
+    else if (nt.includes("direct") || ch.includes("direct")) scope = "Direct";
+    else if (nt.includes("in-store") || ch.includes("instore")) scope = "In-store";
+    else if (nt.includes("select") || ch.includes("select")) scope = "Select";
+    return { mult: best.multiplier, scope, cap: formatCap(best.cap), exclusions: best.exclusions ?? [], notes: best.notes };
+}
+
+type EarnLine = { mult: number; label: string };
+function getCategoryEarnLines(earn: EarnItem[] | undefined, catKey: string): { lines: EarnLine[]; cap?: string; exclusions: string[]; notes?: string } {
+    const empty = { lines: [], cap: undefined, exclusions: [] as string[], notes: undefined };
+    if (!earn) return { ...empty, lines: [{ mult: 1, label: "" }] };
+    const items = earn.filter((e) => matchCat(e, catKey)).sort((a, b) => b.multiplier - a.multiplier);
+    if (items.length === 0) {
+        if (catKey === "other") return { ...empty, lines: [{ mult: 1, label: "" }] };
+        const other = getBestEarn(earn, "other");
+        return { ...empty, lines: [{ mult: other?.mult ?? 1, label: "" }] };
+    }
+    const withChannel = items.filter((e) => e.channel);
+    const noChannel = items.filter((e) => !e.channel);
+    const catLabel = catKey === "travel" ? "other travel" : `other ${catKey}`;
+    let lines: EarnLine[];
+    if (withChannel.length > 0 && noChannel.length > 0) {
+        const bestChannel = withChannel[0];
+        const bestOther = noChannel[0];
+        lines = [
+            { mult: bestChannel.multiplier, label: bestChannel.notes ?? bestChannel.channel?.replace(/_/g, " ") ?? "" },
+            { mult: bestOther.multiplier, label: catLabel },
+        ];
+    } else if (withChannel.length > 0) {
+        const best = withChannel[0];
+        lines = [{ mult: best.multiplier, label: best.notes ?? best.channel?.replace(/_/g, " ") ?? "" }];
+    } else {
+        const best = noChannel[0];
+        lines = [{ mult: best.multiplier, label: best.notes ?? "" }];
+    }
+    const first = items[0];
+    const allExclusions = [...new Set(items.flatMap((e) => e.exclusions ?? []))];
+    return { lines, cap: formatCap(first.cap), exclusions: allExclusions, notes: first.notes };
+}
+function formatMult(m: number | null): string {
+    if (m == null) return "—";
+    if (m === 0) return "Not a bonus category";
+    if (m === 1) return "1×";
+    return `${m}×`;
+}
+function formatLinesTooltip(lines: EarnLine[]): string {
+    if (lines.length <= 1) return "";
+    return lines.map((l) => `${l.mult}×${l.label ? `: ${l.label}` : ""}`).join(" · ");
+}
+function standardEarningLabel(catKey: string): string {
+    return catKey === "travel" ? "all other travel purchases" : `all other ${catKey} purchases`;
+}
+
+const CATEGORIES = [
+    { key: "dining", label: "Dining" },
+    { key: "travel", label: "Travel" },
+    { key: "groceries", label: "Groceries" },
+    { key: "other", label: "Other purchases" },
+];
+const shortNameA = slugA.split("-").map((s) => s[0]).join("").toUpperCase().slice(0, 3);
+const shortNameB = slugB.split("-").map((s) => s[0]).join("").toUpperCase().slice(0, 3);
+
+function topRewardDisplay(earn: { multiplier?: number; category?: string }[] | undefined): string {
+    if (!earn?.length) return "—";
+    const sorted = earn.filter((e) => (e.multiplier ?? 0) > 1).sort((a, b) => (b.multiplier ?? 0) - (a.multiplier ?? 0));
+    const best = sorted[0];
+    if (!best) return "—";
+    const cat = (best.category ?? "").replace(/_/g, " ");
+    return `${best.multiplier ?? 0}x ${(cat || "rewards")}`.trim();
+}
+const topRewardA = topRewardDisplay(dA.rewards?.earn);
+const topRewardB = topRewardDisplay(dB.rewards?.earn);
+
+function shortCardName(title: string): string {
+    const parts = title.trim().split(/\s+/);
+    return parts.length > 1 ? parts[parts.length - 1] : title;
+}
+const shortA = shortCardName(titleA);
+const shortB = shortCardName(titleB);
+
+function verdictLine(quickVerdict: string | undefined, verdict: string[], shortName: string): string {
+    if (quickVerdict?.trim()) return `${quickVerdict.trim()} → ${shortName}`;
+    const first = (verdict[0] ?? "this card").toLowerCase().replace(/\.$/, "");
+    if (/low\s*(annual\s*)?fee|annual\s*fee.*low/.test(first)) return `Best lower annual fee → ${shortName}`;
+    if (/premium|lounge|frequent\s*travel/.test(first)) return `Premium travel perks → ${shortName}`;
+    if (/transfer|points.*fee|everyday/.test(first)) return `Best value for most users → ${shortName}`;
+    const text = first.length > 24 ? first.slice(0, 21) + "…" : first;
+    return `${text} → ${shortName}`;
+}
+
+const earnListA = dA.rewards?.earn ?? [];
+const earnListB = dB.rewards?.earn ?? [];
+const rewardRows = CATEGORIES.map((c) => {
+    const aInfo = getCategoryEarnLines(earnListA, c.key);
+    const bInfo = getCategoryEarnLines(earnListB, c.key);
+    // In table cell: show only the non-channel rate when category has both channel and non-channel.
+    const cellMultA = aInfo.lines.length > 1 ? aInfo.lines[1].mult : (aInfo.lines[0]?.mult ?? 0);
+    const cellMultB = bInfo.lines.length > 1 ? bInfo.lines[1].mult : (bInfo.lines[0]?.mult ?? 0);
+    return {
+        ...c,
+        linesA: aInfo.lines,
+        linesB: bInfo.lines,
+        cellMultA: cellMultA || null,
+        cellMultB: cellMultB || null,
+        capA: aInfo.cap,
+        capB: bInfo.cap,
+        exclusionsA: aInfo.exclusions ?? [],
+        exclusionsB: bInfo.exclusions ?? [],
+        notesA: aInfo.notes,
+        notesB: bInfo.notes,
+    };
+});
+const travelRow = rewardRows.find((r) => r.key === "travel");
+const travelRateA = travelRow ? formatMult(travelRow.cellMultA) : (topRewardA.split(" ")[0] ?? "—");
+const travelRateB = travelRow ? formatMult(travelRow.cellMultB) : (topRewardB.split(" ")[0] ?? "—");
+
+const scoreNumA = parseFloat(expertScore(dA));
+const scoreNumB = parseFloat(expertScore(dB));
+const feeNumA = dA.fees?.annual_fee ?? 95;
+const feeNumB = dB.fees?.annual_fee ?? 95;
+const bonusNumA = dA.welcome_offer?.bonus ?? 0;
+const bonusNumB = dB.welcome_offer?.bonus ?? 0;
+const multA = travelRow?.cellMultA ?? 0;
+const multB = travelRow?.cellMultB ?? 0;
+const winnerScoreA = scoreNumA > scoreNumB;
+const winnerScoreB = scoreNumB > scoreNumA;
+const winnerFeeA = feeNumA < feeNumB;
+const winnerFeeB = feeNumB < feeNumA;
+const winnerTravelA = multA > multB;
+const winnerTravelB = multB > multA;
+const winnerBonusA = bonusNumA > bonusNumB;
+const winnerBonusB = bonusNumB > bonusNumA;
+
+type PerkItem = { label: string; amount?: string; notes?: string; isHighValue?: boolean };
+type PerkGroups = { credits: PerkItem[]; perks: PerkItem[]; protections: PerkItem[] };
+
+const PERK_LABELS: Record<string, string> = {
+    annual_travel_credit: "Annual Travel Credit",
+    travel_credit: "Annual Travel Credit",
+    hotel_credit: "Hotel Credit",
+    hotel: "Hotel Credit",
+    lounge: "Priority Pass Lounge Access",
+    membership: "Membership",
+    "dashpass membership": "DashPass Membership",
+};
+function perkLabel(type: string): string {
+    return PERK_LABELS[type] ?? PERK_LABELS[type.toLowerCase().replace(/_/g," ")] ?? type.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+const CREDIT_TYPES = ["credit", "hotel", "travel_credit"];
+function perkGroupKey(type: string): keyof PerkGroups {
+    const t = type.toLowerCase().replace(/ /g, "_");
+    if (CREDIT_TYPES.some((k) => t.includes(k))) return "credits";
+    return "perks";
+}
+function buildPerkGroups(d: any): PerkGroups {
+    const g: PerkGroups = { credits: [], perks: [], protections: [] };
+    for (const c of (d.perks?.credits ?? [])) {
+        g[perkGroupKey(c.type ?? "")].push({
+            label: perkLabel(c.type ?? ""),
+            amount: c.amount != null ? `$${c.amount}` : undefined,
+            notes: c.notes ?? undefined,
+            isHighValue: c.weight === "high_value",
+        });
+    }
+    for (const p of (d.perks?.protections ?? [])) g.protections.push({ label: p });
+    for (const b of (d.perks?.benefits ?? [])) g.protections.push({ label: b.title, notes: b.summary });
+    return g;
+}
+const perksA = buildPerkGroups(dA);
+const perksB = buildPerkGroups(dB);
+const totalCreditsA = (dA.perks?.credits ?? []).reduce((s: number, c: any) => s + (c.amount ?? 0), 0);
+const totalCreditsB = (dB.perks?.credits ?? []).reduce((s: number, c: any) => s + (c.amount ?? 0), 0);
+const betterPerksCard = totalCreditsA > totalCreditsB ? titleA : totalCreditsB > totalCreditsA ? titleB : null;
+const PLACEHOLDER = ["Good for everyday spend", "Competitive rewards", "Check issuer for latest offer"];
+const verdictA = (dA.pros ?? dA.best_for ?? []).length > 0 ? (dA.pros ?? dA.best_for ?? []).slice(0, 3) : PLACEHOLDER;
+const verdictB = (dB.pros ?? dB.best_for ?? []).length > 0 ? (dB.pros ?? dB.best_for ?? []).slice(0, 3) : PLACEHOLDER;
+const verdictLineA = verdictLine(dA.quick_verdict, verdictA, shortA);
+const verdictLineB = verdictLine(dB.quick_verdict, verdictB, shortB);
+const pointsLabelA = dA.points_value?.example_redemption?.[0]?.description ?? "Transfer to partners";
+const pointsLabelB = dB.points_value?.example_redemption?.[0]?.description ?? "Transfer to partners";
+
+// Real-world example: spending by category (dollars per year)
+const SPENDING = { dining: 5000, groceries: 6000, travel: 3000, other: 10000 } as const;
+// Multiplier for a category; if card has no rate for this category, use its "other" rate.
+function getMult(earn: EarnItem[] | undefined, catKey: string): number {
+    const res = getBestEarn(earn, catKey);
+    if (res) return res.mult;
+    if (catKey === "other") return 1;
+    const other = getBestEarn(earn, "other");
+    return other?.mult ?? 1;
+}
+function typicalCpp(d: any): number {
+    const t = d.points_value?.typical_cpp;
+    if (t?.min != null && t?.max != null) return (t.min + t.max) / 2 / 100;
+    if (t?.min != null) return t.min / 100;
+    if (t?.max != null) return t.max / 100;
+    return 0.015;
+}
+const earnA = dA.rewards?.earn ?? [];
+const earnB = dB.rewards?.earn ?? [];
+const pointsA =
+    SPENDING.dining * getMult(earnA, "dining") +
+    SPENDING.groceries * getMult(earnA, "groceries") +
+    SPENDING.travel * getMult(earnA, "travel") +
+    SPENDING.other * getMult(earnA, "other");
+const pointsB =
+    SPENDING.dining * getMult(earnB, "dining") +
+    SPENDING.groceries * getMult(earnB, "groceries") +
+    SPENDING.travel * getMult(earnB, "travel") +
+    SPENDING.other * getMult(earnB, "other");
+const cppA = typicalCpp(dA);
+const cppB = typicalCpp(dB);
+const valueA = Math.round(pointsA * cppA);
+const valueB = Math.round(pointsB * cppB);
+const exampleWinner = valueA > valueB ? titleA : valueB > valueA ? titleB : null;
+---
+
+<Layout title={`${titleA} vs ${titleB} (${year})`} description={`Compare ${titleA} and ${titleB}. Which travel credit card offers better rewards and value in ${year}?`}>
+    <style is:inline>
+        .reward-row-details summary { display: flex; align-items: center; cursor: pointer; list-style: none; }
+        .reward-row-details summary::-webkit-details-marker,
+        .reward-row-details summary::marker { display: none; }
+        .reward-row-expansion { display: flex; border-top: 1px solid var(--tw-border-color, #e2e8f0); }
+        .reward-row-expansion .rate-tooltip-body { flex: 1; min-width: 0; margin: 0; }
+        .reward-row-expansion .rate-tooltip-body p { white-space: normal; word-break: break-word; }
+        /* FAQ accordion */
+        .faq-answer { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.25s ease; }
+        .faq-answer.open { grid-template-rows: 1fr; }
+        .faq-answer > div { overflow: hidden; min-height: 0; }
+        .faq-chevron { transition: transform 0.25s ease; }
+        button[aria-expanded="true"] .faq-chevron { transform: rotate(180deg); }
+    </style>
+    <div class="min-h-screen bg-slate-50">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 md:py-10">
+            <h1 class="text-xl md:text-3xl font-bold text-slate-900 tracking-tight mb-1 md:mb-2 text-center">{titleA} vs {titleB} ({year})</h1>
+            <p class="text-slate-600 text-sm md:text-base mb-6 md:mb-10 text-center">Which travel credit card offers better rewards and value in {year}?</p>
+
+            <!-- Mobile Hero: cards → verdict → stats → CTA -->
+            <div class="md:hidden mb-8">
+                <!-- 1. Cards with names + scores (compare header = card identity) -->
+                <div class="flex items-center justify-center gap-3 mb-3">
+                    <div class="flex-1 min-w-0 flex flex-col items-center">
+                        <div class="w-[72px] h-[45px] rounded-lg overflow-hidden border border-slate-200 bg-white shadow-sm flex items-center justify-center shrink-0">
+                            {typeof dA.image === "object" ? <Image src={dA.image} alt={titleA} width={144} height={90} class="w-full h-full object-contain" /> : <img src={dA.image} alt={titleA} class="w-full h-full object-contain" />}
+                        </div>
+                        <p class="text-xs font-bold text-slate-800 mt-1 truncate max-w-[110px] text-center">{shortA}</p>
+                    </div>
+                    <span class="shrink-0 text-xs font-bold text-slate-400 bg-slate-50 px-2.5 py-1 rounded-md">VS</span>
+                    <div class="flex-1 min-w-0 flex flex-col items-center">
+                        <div class="w-[72px] h-[45px] rounded-lg overflow-hidden border border-slate-200 bg-white shadow-sm flex items-center justify-center shrink-0">
+                            {typeof dB.image === "object" ? <Image src={dB.image} alt={titleB} width={144} height={90} class="w-full h-full object-contain" /> : <img src={dB.image} alt={titleB} class="w-full h-full object-contain" />}
+                        </div>
+                        <p class="text-xs font-bold text-slate-800 mt-1 truncate max-w-[110px] text-center">{shortB}</p>
+                    </div>
+                </div>
+
+                <!-- 2. Quick Verdict (compact tip bar) -->
+                <div class="rounded-md border border-slate-100 bg-slate-50/80 px-2.5 py-2 mb-3">
+                    <p class="text-[9px] font-semibold uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1"><span aria-hidden="true">⚡</span> Quick Verdict</p>
+                    <p class="text-xs text-slate-700 leading-snug">{verdictLineA}</p>
+                    <p class="text-xs text-slate-700 leading-snug">{verdictLineB}</p>
+                </div>
+
+                <!-- 3. Stats: 3-column table (label | cardA | cardB) -->
+                <div class="bg-white rounded-lg border border-slate-100 overflow-hidden mb-3">
+                    <table class="w-full text-sm" role="table">
+                        <thead>
+                            <tr class="border-b border-slate-100 bg-slate-50/60">
+                                <th class="text-left py-2.5 px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500 w-[28%]"></th>
+                                <th class="text-center py-2.5 px-2 text-xs font-semibold text-slate-700">{shortA}</th>
+                                <th class="text-center py-2.5 px-2 text-xs font-semibold text-slate-700">{shortB}</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <tr>
+                                <td class="py-2 px-3 text-[11px] font-medium text-slate-600">Expert Rating</td>
+                                <td class="py-2 px-2 text-center"><span class={`inline-flex items-center justify-center gap-0.5 text-sm font-semibold tabular-nums ${winnerScoreA ? "text-emerald-600" : "text-slate-900"}`}>{expertScore(dA)}{winnerScoreA ? <span class="text-[10px] text-emerald-500/80" aria-hidden="true">✓</span> : null}</span></td>
+                                <td class="py-2 px-2 text-center"><span class={`inline-flex items-center justify-center gap-0.5 text-sm font-semibold tabular-nums ${winnerScoreB ? "text-emerald-600" : "text-slate-900"}`}>{expertScore(dB)}{winnerScoreB ? <span class="text-[10px] text-emerald-500/80" aria-hidden="true">✓</span> : null}</span></td>
+                            </tr>
+                            <tr>
+                                <td class="py-2 px-3 text-[11px] font-medium text-slate-600">Annual Fee</td>
+                                <td class="py-2 px-2 text-center"><span class={`inline-flex items-center justify-center gap-0.5 text-sm font-semibold tabular-nums ${winnerFeeA ? "text-emerald-600" : "text-slate-900"}`}>{fmtFee(dA.fees)}{winnerFeeA ? <span class="text-[10px] text-emerald-500/80" aria-hidden="true">✓</span> : null}</span></td>
+                                <td class="py-2 px-2 text-center"><span class={`inline-flex items-center justify-center gap-0.5 text-sm font-semibold tabular-nums ${winnerFeeB ? "text-emerald-600" : "text-slate-900"}`}>{fmtFee(dB.fees)}{winnerFeeB ? <span class="text-[10px] text-emerald-500/80" aria-hidden="true">✓</span> : null}</span></td>
+                            </tr>
+                            <tr>
+                                <td class="py-2 px-3 text-[11px] font-medium text-slate-600">Travel Rewards</td>
+                                <td class="py-2 px-2 text-center"><span class={`inline-flex items-center justify-center gap-0.5 text-sm font-semibold ${winnerTravelA ? "text-emerald-600" : "text-slate-900"}`}>{travelRateA}{winnerTravelA ? <span class="text-[10px] text-emerald-500/80" aria-hidden="true">✓</span> : null}</span></td>
+                                <td class="py-2 px-2 text-center"><span class={`inline-flex items-center justify-center gap-0.5 text-sm font-semibold ${winnerTravelB ? "text-emerald-600" : "text-slate-900"}`}>{travelRateB}{winnerTravelB ? <span class="text-[10px] text-emerald-500/80" aria-hidden="true">✓</span> : null}</span></td>
+                            </tr>
+                            <tr>
+                                <td class="py-2 px-3 text-[11px] font-medium text-slate-600">Welcome Bonus</td>
+                                <td class="py-2 px-2 text-center"><span class={`inline-flex items-center justify-center gap-0.5 text-sm font-semibold tabular-nums ${winnerBonusA ? "text-emerald-600" : "text-slate-900"}`}>{fmtWelcome(dA.welcome_offer)}{winnerBonusA ? <span class="text-[10px] text-emerald-500/80" aria-hidden="true">✓</span> : null}</span></td>
+                                <td class="py-2 px-2 text-center"><span class={`inline-flex items-center justify-center gap-0.5 text-sm font-semibold tabular-nums ${winnerBonusB ? "text-emerald-600" : "text-slate-900"}`}>{fmtWelcome(dB.welcome_offer)}{winnerBonusB ? <span class="text-[10px] text-emerald-500/80" aria-hidden="true">✓</span> : null}</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 4. CTA -->
+                <a href="#key-differences" class="flex w-full items-center justify-center gap-1.5 py-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold transition-colors">
+                    See Full Comparison ↓
+                </a>
+            </div>
+
+            <!-- Desktop Hero: original layout -->
+            <div class="hidden md:flex flex-nowrap items-stretch justify-center gap-6 mb-12">
+                <div class="flex-shrink-0 w-[380px] flex flex-col">
+                    <div class="aspect-[1.6] rounded-xl overflow-hidden border border-slate-200 bg-slate-100 flex items-center justify-center">
+                        {typeof dA.image === "object" ? <Image src={dA.image} alt={titleA} width={380} height={238} class="w-full h-full object-contain" /> : <img src={dA.image} alt={titleA} class="w-full h-full object-contain" />}
+                    </div>
+                    <p class="text-xs text-slate-600 mt-2">{titleA} | {networkA} | {fmtFee(dA.fees)}</p>
+                    <a href={applyUrlA} target={applyUrlA.startsWith("http") ? "_blank" : undefined} rel={applyUrlA.startsWith("http") ? "noopener noreferrer" : undefined} class="mt-3 inline-block w-full text-center py-2.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold text-sm uppercase tracking-wide transition-colors">Apply now</a>
+                    <div class="mt-2 flex items-center gap-1.5">
+                        <span class="text-slate-400 text-sm">{[1,2,3,4,5].map((i) => (i <= Math.floor(starsA) ? "★" : "☆")).join("")}</span>
+                        <span class="text-sm font-semibold text-slate-700">{expertScore(dA)}</span>
+                    </div>
+                </div>
+                <div class="flex-shrink-0 flex items-center justify-center px-1"><span class="bg-slate-800 text-white text-sm font-bold w-12 h-12 rounded-lg flex items-center justify-center">VS</span></div>
+                <div class="flex-shrink-0 w-[380px] flex flex-col">
+                    <div class="aspect-[1.6] rounded-xl overflow-hidden border border-slate-200 bg-slate-100 flex items-center justify-center">
+                        {typeof dB.image === "object" ? <Image src={dB.image} alt={titleB} width={380} height={238} class="w-full h-full object-contain" /> : <img src={dB.image} alt={titleB} class="w-full h-full object-contain" />}
+                    </div>
+                    <p class="text-xs text-slate-600 mt-2">{titleB} | {networkB} | {fmtFee(dB.fees)}</p>
+                    <a href={applyUrlB} target={applyUrlB.startsWith("http") ? "_blank" : undefined} rel={applyUrlB.startsWith("http") ? "noopener noreferrer" : undefined} class="mt-3 inline-block w-full text-center py-2.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold text-sm uppercase tracking-wide transition-colors">Apply now</a>
+                    <div class="mt-2 flex items-center gap-1.5">
+                        <span class="text-slate-400 text-sm">{[1,2,3,4,5].map((i) => (i <= Math.floor(starsB) ? "★" : "☆")).join("")}</span>
+                        <span class="text-sm font-semibold text-slate-700">{expertScore(dB)}</span>
+                    </div>
+                </div>
+            </div>
+
+            <section class="hidden md:block bg-white border border-slate-200 rounded-xl p-6 mb-8">
+                <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4 flex items-center gap-2"><span aria-hidden="true">🏆</span> Quick Verdict</h2>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <p class="text-sm font-semibold text-slate-800 mb-2">Choose {titleA} if:</p>
+                        <ul class="space-y-1.5 text-sm text-slate-600">{verdictA.map((item: string) => (<li class="flex items-start gap-2"><span class="text-emerald-600 mt-0.5" aria-hidden="true">✓</span>{item}</li>))}</ul>
+                    </div>
+                    <div>
+                        <p class="text-sm font-semibold text-slate-800 mb-2">Choose {titleB} if:</p>
+                        <ul class="space-y-1.5 text-sm text-slate-600">{verdictB.map((item: string) => (<li class="flex items-start gap-2"><span class="text-emerald-600 mt-0.5" aria-hidden="true">✓</span>{item}</li>))}</ul>
+                    </div>
+                </div>
+            </section>
+
+            <div id="key-differences" class="hidden md:block text-center py-5 bg-slate-50 scroll-mt-24">
+                <h2 class="text-base font-bold text-slate-900">Key Differences</h2>
+            </div>
+            <section class="hidden md:block bg-white border border-slate-200 rounded-xl overflow-hidden mb-8">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm table-fixed" role="table">
+                        <thead><tr class="border-b border-slate-200 bg-slate-50/80"><th class="text-left py-3 px-4 font-semibold text-slate-500 w-2/5">Feature</th><th class="text-left py-3 px-4 font-semibold text-slate-500 w-[30%]">{titleA}</th><th class="text-left py-3 px-4 font-semibold text-slate-500 w-[30%]">{titleB}</th></tr></thead>
+                        <tbody>{rows.map((row) => (<tr class="border-b border-slate-100 hover:bg-slate-50/50 align-top"><td class="py-3 px-4 font-medium text-slate-700">{row.label}</td><td class="py-3 px-4 text-slate-800">{row.valA}</td><td class="py-3 px-4 text-slate-800">{row.valB}</td></tr>))}</tbody>
+                    </table>
+                </div>
+            </section>
+
+            <div class="text-center py-5 bg-slate-50">
+                <h2 class="text-base font-bold text-slate-900">Earning Rates Comparison</h2>
+                <p class="text-sm text-slate-500 mt-1">Points earned per $1 spent</p>
+            </div>
+            <section class="bg-white border border-slate-200 rounded-xl mb-8">
+                <div class="overflow-x-auto overflow-y-visible">
+                    <table class="w-full text-sm table-fixed" role="table">
+                        <thead><tr class="border-b border-slate-200 bg-slate-50/80"><th class="text-left py-3 px-4 font-semibold text-slate-500 w-2/5">Category</th><th class="text-left py-3 px-4 font-semibold text-slate-500 w-[30%]">{titleA}</th><th class="text-left py-3 px-4 font-semibold text-slate-500 w-[30%]">{titleB}</th></tr></thead>
+                        <tbody>
+                            {rewardRows.map((r) => (
+                                    <tr class="border-b border-slate-100 hover:bg-slate-50/50">
+                                        <td colspan="3" class="p-0 align-top">
+                                            <details class="reward-row-details group">
+                                                <summary class="hover:bg-slate-50/50">
+                                                    <span class="py-3 px-4 w-2/5 flex items-center gap-2 text-sm font-medium text-slate-700 border-r border-slate-100">
+                                                        {r.key === "dining" && <svg class="w-5 h-5 shrink-0 text-slate-500 opacity-[0.85] lucide lucide-fork-knife" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>}
+                                                        {r.key === "travel" && <svg class="w-5 h-5 shrink-0 text-slate-500 opacity-[0.85] lucide lucide-plane" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>}
+                                                        {r.key === "groceries" && <svg class="w-5 h-5 shrink-0 text-slate-500 opacity-[0.85]" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm13.5 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"/></svg>}
+                                                        {r.key === "other" && <svg class="w-5 h-5 shrink-0 text-slate-500 opacity-[0.85]" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5"/></svg>}
+                                                        {r.label}
+                                                    </span>
+                                                    <span class="py-3 px-4 w-[30%] flex items-center gap-2 border-r border-slate-100">
+                                                        <span class="text-[15px] font-semibold text-slate-900 tabular-nums shrink-0">{formatMult(r.cellMultA)}</span>
+                                                        <div class="w-14 h-[3px] shrink-0 rounded-full bg-slate-200 overflow-hidden" aria-hidden="true"><div class="h-full rounded-full bg-cyan-500 transition-all" style={`width: ${Math.min(100, (r.cellMultA ?? 0) / 8 * 100)}%`}></div></div>
+                                                        {r.linesA.length > 1 ? <span class="text-slate-400 text-base shrink-0" aria-hidden="true">ⓘ</span> : null}
+                                                    </span>
+                                                    <span class="py-3 px-4 w-[30%] flex items-center gap-2">
+                                                        <span class="text-[15px] font-semibold text-slate-900 tabular-nums shrink-0">{formatMult(r.cellMultB)}</span>
+                                                        <div class="w-14 h-[3px] shrink-0 rounded-full bg-slate-200 overflow-hidden" aria-hidden="true"><div class="h-full rounded-full bg-cyan-500 transition-all" style={`width: ${Math.min(100, (r.cellMultB ?? 0) / 8 * 100)}%`}></div></div>
+                                                        {r.linesB.length > 1 ? <span class="text-slate-400 text-base shrink-0" aria-hidden="true">ⓘ</span> : null}
+                                                    </span>
+                                                </summary>
+                                                {(r.linesA.length > 1 || r.linesB.length > 1) ? (
+                                                    <div class="reward-row-expansion bg-slate-50/50">
+                                                        <div class="w-2/5 shrink-0 py-3 px-4 border-r border-slate-100"></div>
+                                                        <div class="w-[30%] shrink-0 py-3 px-4 border-r border-slate-100">
+                                                            {r.linesA.length > 1 ? (
+                                                                <div class="p-3 bg-slate-50 rounded-lg text-xs text-slate-600 border border-slate-200 space-y-2 rate-tooltip-body">
+                                                                    <div><p class="font-semibold text-slate-700 uppercase tracking-wide">Portal bonus</p><p>{r.linesA[0].mult}× {r.linesA[0].label}</p></div>
+                                                                    <div><p class="font-semibold text-slate-700 uppercase tracking-wide">Standard earning</p><p>{r.linesA[1].mult}× {standardEarningLabel(r.key)}</p></div>
+                                                                    {r.exclusionsA.length > 0 ? <div><p class="font-semibold text-slate-700 uppercase tracking-wide">Exclusions</p><p>{r.exclusionsA.join(" ")}</p></div> : null}
+                                                                </div>
+                                                            ) : <span class="text-slate-400 text-xs">—</span>}
+                                                        </div>
+                                                        <div class="w-[30%] shrink-0 py-3 px-4 min-w-0">
+                                                            {r.linesB.length > 1 ? (
+                                                                <div class="p-3 bg-slate-50 rounded-lg text-xs text-slate-600 border border-slate-200 space-y-2 rate-tooltip-body">
+                                                                    <div><p class="font-semibold text-slate-700 uppercase tracking-wide">Portal bonus</p><p>{r.linesB[0].mult}× {r.linesB[0].label}</p></div>
+                                                                    <div><p class="font-semibold text-slate-700 uppercase tracking-wide">Standard earning</p><p>{r.linesB[1].mult}× {standardEarningLabel(r.key)}</p></div>
+                                                                    {r.exclusionsB.length > 0 ? <div><p class="font-semibold text-slate-700 uppercase tracking-wide">Exclusions</p><p>{r.exclusionsB.join(" ")}</p></div> : null}
+                                                                </div>
+                                                            ) : <span class="text-slate-400 text-xs">—</span>}
+                                                        </div>
+                                                    </div>
+                                                ) : null}
+                                            </details>
+                                        </td>
+                                    </tr>
+                                ))}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="bg-white border border-slate-200 rounded-xl overflow-hidden mb-8">
+                <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider px-6 py-4 border-b border-slate-200">
+                    Real-world spending example
+                </h2>
+                <div class="p-6 space-y-4 text-sm text-slate-700">
+                    <p class="font-medium text-slate-800">Assume the following yearly spending:</p>
+                    <ul class="list-disc list-inside space-y-1 text-slate-600">
+                        <li>Dining: $5,000</li>
+                        <li>Groceries: $6,000</li>
+                        <li>Travel: $3,000</li>
+                        <li>Other: $10,000</li>
+                    </ul>
+                    <p class="font-medium text-slate-800 pt-2">Estimated rewards (based on each card’s category rewards rates and typical point value):</p>
+                    <ul class="space-y-1 text-slate-600">
+                        <li>{titleA}: ${valueA.toLocaleString()}</li>
+                        <li>{titleB}: ${valueB.toLocaleString()}</li>
+                    </ul>
+                    <p class="pt-2 font-semibold text-slate-900">
+                        Winner: {exampleWinner ?? "Tie"}
+                    </p>
+                </div>
+            </section>
+
+
+            <section class="bg-white border border-slate-200 rounded-xl mb-8 overflow-hidden">
+                <div class="px-5 py-3 border-b border-slate-200 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-slate-400" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                    <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Benefits & Perks</h2>
+                </div>
+                <div class="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-100">
+                    {[{ title: titleA, groups: perksA }, { title: titleB, groups: perksB }].map((col) => (
+                        <div class="flex flex-col">
+                            <div class="px-5 py-2.5 bg-slate-50 border-b border-slate-100">
+                                <p class="text-sm font-semibold text-slate-700">{col.title}</p>
+                            </div>
+                            <div class="divide-y divide-slate-100">
+                                {col.groups.credits.length > 0 && (
+                                    <div class="px-5 py-4">
+                                        <div class="flex items-center gap-1.5 mb-3">
+                                            <svg class="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75"/></svg>
+                                            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Travel Credits</span>
+                                        </div>
+                                        <ul class="space-y-3">
+                                            {col.groups.credits.map((p) => (
+                                                <li class="flex items-start gap-2">
+                                                    <svg class="w-4 h-4 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+                                                    <div class="min-w-0">
+                                                        <div class="flex flex-wrap items-center gap-1.5">
+                                                            <span class="text-[13px] font-semibold text-slate-800">{p.amount ? `${p.amount} ` : ""}{p.label}</span>
+                                                            {p.notes && <span class="text-xs text-slate-400 font-normal">for {p.notes}</span>}
+                                                            {p.isHighValue && <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wide bg-cyan-50/60 text-cyan-500 border border-cyan-100 uppercase">High Value</span>}
+                                                        </div>
+                                                    </div>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                )}
+                                {col.groups.perks.length > 0 && (
+                                    <div class="px-5 py-4">
+                                        <div class="flex items-center gap-1.5 mb-3">
+                                            <svg class="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/></svg>
+                                            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Membership</span>
+                                        </div>
+                                        <ul class="space-y-3">
+                                            {col.groups.perks.map((p) => (
+                                                <li class="flex items-start gap-2">
+                                                    <svg class="w-4 h-4 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+                                                    <div class="min-w-0">
+                                                        <div class="flex flex-wrap items-center gap-1.5">
+                                                            <span class="text-[13px] font-semibold text-slate-800">{p.label}</span>
+                                                            {(p.amount || p.notes) && <span class="text-xs text-slate-400 font-normal">{p.amount && p.amount}{p.amount && p.notes && " — "}{p.notes}</span>}
+                                                            {p.isHighValue && <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wide bg-cyan-50/60 text-cyan-500 border border-cyan-100 uppercase">High Value</span>}
+                                                        </div>
+                                                    </div>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                )}
+                                {col.groups.protections.length > 0 && (
+                                    <div class="px-5 py-4">
+                                        <div class="flex items-center gap-1.5 mb-3">
+                                            <svg class="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg>
+                                            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Protection & Insurance</span>
+                                        </div>
+                                        <ul class="space-y-3">
+                                            {col.groups.protections.map((p) => (
+                                                <li class="flex items-start gap-2">
+                                                    <svg class="w-4 h-4 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+                                                    <div class="min-w-0">
+                                                        <span class="text-[13px] font-semibold text-slate-800">{p.label}</span>
+                                                        {p.notes && <p class="text-xs text-slate-400 mt-0.5">{p.notes}</p>}
+                                                    </div>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+                {betterPerksCard && (
+                    <div class="px-5 py-3 border-t border-slate-100 bg-slate-50">
+                        <p class="text-sm text-slate-600">Better perks: <span class="font-semibold text-slate-900">{betterPerksCard}</span></p>
+                    </div>
+                )}
+            </section>
+
+            {expertSummary ? (
+                <section class="bg-white border border-slate-200 rounded-xl p-6 mb-8">
+                    <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3">Expert Summary</h2>
+                    <p class="text-sm text-slate-700 leading-relaxed">{expertSummary}</p>
+                </section>
+            ) : null}
+
+            {faqs.length > 0 ? (
+                <section class="bg-white border border-slate-200 rounded-xl mb-8">
+                    <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider px-6 py-4 border-b border-slate-200">FAQs</h2>
+                    <div class="divide-y divide-slate-100" id="faq-list">
+                        {faqs.map((faq, i) => (
+                            <div class="faq-item">
+                                <button
+                                    class="w-full flex items-center justify-between px-6 py-4 text-left text-sm font-medium text-slate-800 hover:bg-slate-50/60 transition-colors"
+                                    aria-expanded="false"
+                                    aria-controls={`faq-answer-${i}`}
+                                >
+                                    <span>{faq.question}</span>
+                                    <svg class="faq-chevron w-4 h-4 text-slate-400 shrink-0 ml-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                    </svg>
+                                </button>
+                                <div id={`faq-answer-${i}`} class="faq-answer" role="region">
+                                    <div>
+                                        <p class="px-6 pb-5 text-sm text-slate-600 leading-relaxed">{faq.answer}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+            ) : null}
+        </div>
+    </div>
+</Layout>
+
+<script>
+    document.getElementById("faq-list")?.querySelectorAll<HTMLButtonElement>(".faq-item button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const expanded = btn.getAttribute("aria-expanded") === "true";
+            btn.setAttribute("aria-expanded", String(!expanded));
+            const answerId = btn.getAttribute("aria-controls");
+            if (answerId) {
+                document.getElementById(answerId)?.classList.toggle("open");
+            }
+        });
+    });
+</script>

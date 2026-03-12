@@ -1,0 +1,38 @@
+# Issuer hub config: why_choose_bullets, points_program_info, comparisons, featured_guides, best_cards
+# Merged with GUIDES_DIRECTORY_ISSUERS for card/guide data.
+
+chase:
+  description: "Chase is known for strong travel rewards, flexible redemptions, and standout transfer partners like Hyatt and United."
+  why_choose_bullets:
+    - "Strong transfer partners (Hyatt, United, Singapore Airlines) for outsized point value"
+    - "5/24 rule makes application order matter—apply for Chase cards first"
+    - "Flexible redemption: portal, cash back, or transfer to partners"
+    - "Freedom + Sapphire combo lets you pool points and maximize earning"
+  points_program_info:
+    name: "Ultimate Rewards"
+    description: "Chase points transfer to 14+ airline and hotel partners. Hyatt often delivers 2¢+ per point."
+    href: "/guides/points-rewards?program=ultimate-rewards"
+  comparisons:
+    - title: "Sapphire Preferred vs Sapphire Reserve"
+      href: "/cards/compare/chase-sapphire-preferred-vs-chase-sapphire-reserve"
+    - title: "Sapphire Preferred vs Freedom Unlimited"
+      href: "/cards/compare/chase-sapphire-preferred-vs-chase-freedom-unlimited"
+    - title: "Sapphire Reserve vs Freedom Unlimited"
+      href: "/cards/compare/chase-sapphire-reserve-vs-chase-freedom-unlimited"
+  featured_guides:
+    - title: "How much Ultimate Rewards points are worth"
+      summary: "Cash back, portal bookings, transfer partners, and where Chase points create the most value."
+      href: "/guides/points-rewards?program=ultimate-rewards"
+    - title: "Best Chase transfer partners"
+      summary: "Which partners are worth learning, and which matter most for practical redemption value."
+      href: "/guides/points-rewards?program=ultimate-rewards"
+    - title: "How Chase 5/24 works"
+      summary: "Application order, approval timing, and when to prioritize Chase cards."
+      href: "/guides/application-approval"
+  best_cards:
+    - slug: chase-sapphire-preferred
+      tag: "Best overall travel"
+    - slug: chase-sapphire-reserve
+      tag: "Best premium travel"
+    - slug: chase-freedom-unlimited
+      tag: "Best flat-rate value"

@@ -1,0 +1,58 @@
+@import "tailwindcss";
+@plugin "daisyui";
+
+@source "../../src";
+
+@theme {
+    --color-fintech-50: #f8fafc;
+    --color-fintech-100: #f1f5f9;
+    --color-fintech-200: #e2e8f0;
+    --color-fintech-300: #cbd5e1;
+    --color-fintech-400: #94a3b8;
+    --color-fintech-500: #64748b;
+    --color-fintech-600: #475569;
+    --color-fintech-700: #334155;
+    --color-fintech-800: #1e293b;
+    --color-fintech-900: #0f172a;
+    --color-cyan-500: #06b6d4;
+
+    --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+    html {
+        overflow-x: hidden;
+        width: 100%;
+    }
+    body {
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        @apply text-slate-800 bg-slate-50 min-h-screen flex flex-col;
+        overflow-x: hidden;
+        width: 100%;
+        max-width: 100%;
+    }
+
+    /* Reset link styles if tailwind fails for some reason */
+    a {
+        text-decoration: none;
+        color: inherit;
+    }
+}
+
+/* Ensure SVG icons don't blow up if CSS fails */
+svg {
+    display: block;
+    max-width: 100%;
+}
+
+.glass-card {
+    @apply bg-white/70 backdrop-blur-md border border-white/20 shadow-xl;
+}
+
+.bento-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+}

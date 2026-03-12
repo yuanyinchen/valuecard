@@ -1,0 +1,46 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import GuidesHero from "../../components/guides/GuidesHero.astro";
+import GuideNav from "../../components/guides/GuideNav.astro";
+import { GUIDE_CATEGORIES } from "../../data/guides";
+
+const navItems = GUIDE_CATEGORIES.map((c) => ({
+  id: c.id,
+  title: c.title,
+  href: c.href,
+}));
+---
+
+<Layout
+  title="Application & Approval | Guides | ValueCard.AI"
+  description="Chase 5/24, approval tips, credit score requirements, and issuer-specific rules."
+>
+  <div class="min-h-screen bg-slate-50">
+    <GuidesHero
+      title="Application & Approval"
+      description="5/24 rule, approval tips, credit score requirements, and issuer-specific rules."
+    />
+
+    <div class="max-w-7xl mx-auto px-6 py-12 lg:py-16">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
+        <aside class="lg:col-span-3 shrink-0">
+          <div class="lg:sticky lg:top-28">
+            <span class="text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400 block mb-4">
+              Browse by topic
+            </span>
+            <GuideNav items={navItems} currentId="application-approval" />
+          </div>
+        </aside>
+
+        <main class="lg:col-span-9">
+          <section class="rounded-xl border border-slate-200/80 bg-white p-12 text-center">
+            <p class="text-slate-500 text-[15px]">Application & approval guides are coming soon.</p>
+            <a href="/guides" class="inline-block mt-4 text-[14px] font-medium text-cyan-600 hover:underline">
+              Browse all guides →
+            </a>
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>
+</Layout>

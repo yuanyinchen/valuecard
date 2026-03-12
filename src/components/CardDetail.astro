@@ -1,0 +1,142 @@
+---
+import CardHero from "./card-detail/CardHero.astro";
+import CardProsCons from "./card-detail/CardProsCons.astro";
+import CardRewardsBreakdown from "./card-detail/CardRewardsBreakdown.astro";
+import CardPerks from "./card-detail/CardPerks.astro";
+import CardExpertSummary from "./card-detail/CardExpertSummary.astro";
+import CardAnnualFeeValue from "./card-detail/CardAnnualFeeValue.astro";
+import CardCompare from "./card-detail/CardCompare.astro";
+import CardGuides from "./card-detail/CardGuides.astro";
+import CardAlternatives from "./card-detail/CardAlternatives.astro";
+import ReviewSideNav from "./card-detail/ReviewSideNav.astro";
+
+interface Props {
+    entry: any;
+    cardId: string;
+    wikiArticles: any[];
+    relatedCards: any[];
+    Content: any;
+}
+
+const { entry, cardId, wikiArticles, relatedCards } = Astro.props;
+const d = entry.data;
+const stats = d.stats ?? {};
+
+const expertScore = d.expert_score ?? stats.expertScore ?? d.expertScore ?? 0;
+const annualFee =
+    d.fees?.annual_fee != null ? `$${d.fees.annual_fee}` : stats.annual_fee != null ? `$${stats.annual_fee}` : (d.annualFee ?? "—");
+const wo = d.welcome_offer;
+const introOffer = wo ? `${wo.bonus?.toLocaleString?.() ?? wo.bonus} ${wo.currency ?? "Points"}` : (stats.intro_offer ?? "—");
+const offerValue =
+    wo?.estimated_value != null ? `$${wo.estimated_value}` : stats["offer_value"] != null ? `$${stats["offer_value"]}` : "—";
+const ftf =
+    d.fees?.foreign_txn_fee != null
+        ? d.fees.foreign_txn_fee === 0 ? "None" : `${d.fees.foreign_txn_fee}%`
+        : (stats.ftf ?? "—");
+const regularApr =
+    d.apr?.regular?.min != null ? "Variable" : stats.regular_apr ? "Variable" : "—";
+const subtitle = d.subtitle ?? d.subTitle;
+
+const rewardsRateFromEarn =
+    d.rewards?.earn?.length > 0
+        ? (() => {
+              const seen = new Set<number>();
+              return d.rewards.earn
+                  .filter((e: { multiplier: number }) => e.multiplier > 1)
+                  .filter((e: { multiplier: number }) => {
+                      if (seen.has(e.multiplier)) return false;
+                      seen.add(e.multiplier);
+                      return true;
+                  })
+                  .map((e: { multiplier: number }) => `${e.multiplier}x`)
+                  .join(" / ") || "—";
+          })()
+        : null;
+const rewardsRate = rewardsRateFromEarn ?? stats.rewards_rate ?? "—";
+
+const creditScoreLabel =
+    typeof d.credit_score === "object" && d.credit_score?.label
+        ? d.credit_score.label
+        : typeof d.credit_score === "string"
+          ? d.credit_score
+          : "Excellent (700+)";
+
+const verifiedAtRaw = d.meta?.last_verified ?? new Date().toISOString().slice(0, 10);
+const verifiedAt = (() => {
+    try {
+        const date = new Date(verifiedAtRaw);
+        if (Number.isNaN(date.getTime())) return verifiedAtRaw;
+        return date.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    } catch {
+        return verifiedAtRaw;
+    }
+})();
+
+const applyUrl = d.applyLink ?? d.referral_url ?? "#";
+const creditsTotal = (d.perks?.credits ?? []).reduce((s: number, c: { amount?: number }) => s + (c.amount ?? 0), 0);
+
+const navItems = [
+    { id: "overview", label: "Overview" },
+    { id: "pros-cons", label: "Pros & Cons" },
+    { id: "expert-summary", label: "Expert Summary" },
+    { id: "rewards", label: "Rewards Breakdown" },
+    { id: "benefits-perks", label: "Benefits & Perks" },
+    { id: "annual-fee-value", label: "Annual Fee Value" },
+    { id: "comparable-cards", label: "Comparable Cards" },
+    { id: "related-guides", label: "Related Guides" },
+    { id: "best-alternatives", label: "Best Alternatives" },
+];
+---
+
+<div class="bg-slate-50 min-h-screen">
+    <div class="max-w-7xl mx-auto px-0 py-0 md:px-6 md:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-[auto_1fr] gap-6 lg:gap-10 items-start">
+            <aside class="lg:sticky lg:top-24 order-2 lg:order-1">
+                <ReviewSideNav items={navItems} />
+            </aside>
+            <main class="order-1 lg:order-2 min-w-0 space-y-5 md:space-y-7 px-0 md:px-0">
+                <nav class="md:hidden text-[11px] font-medium uppercase tracking-[0.18em] text-slate-500 mb-2">
+                    Cards <span class="mx-2 text-slate-300">/</span> {d.title}
+                </nav>
+                <CardHero
+                    entry={entry}
+                    cardId={cardId}
+                    annualFee={annualFee}
+                    introOffer={introOffer}
+                    offerValue={offerValue}
+                    rewardsRate={rewardsRate}
+                    ftf={ftf}
+                    regularApr={regularApr}
+                    expertScore={expertScore}
+                    verifiedAt={verifiedAt}
+                    creditScoreLabel={creditScoreLabel}
+                    subtitle={subtitle}
+                    applyUrl={applyUrl}
+                />
+
+                <CardProsCons
+                    pros={d.pros ?? d.highlights ?? []}
+                    cons={d.cons ?? []}
+                />
+
+                <CardExpertSummary expertSummary={d.expert_summary} cardTitle={d.title} subtitle={subtitle} />
+
+                <CardRewardsBreakdown earn={d.rewards?.earn ?? []} summary={d.rewards?.summary} summaryLabel={d.rewards?.summary_label} />
+
+                <CardPerks credits={d.perks?.credits} protections={d.perks?.protections} benefits={d.perks?.benefits} />
+
+                <CardAnnualFeeValue
+                    annualFeeValue={d.annual_fee_value}
+                    annualFee={d.fees?.annual_fee}
+                    creditsTotal={creditsTotal}
+                />
+
+                <CardCompare cardId={cardId} cardTitle={d.title} comparableSlugs={d.comparable_cards} comparableHints={d.comparable_hints} relatedCards={relatedCards} />
+
+                <CardGuides cardId={cardId} cardTitle={d.title} articles={wikiArticles} />
+
+                <CardAlternatives relatedCards={relatedCards} />
+            </main>
+        </div>
+    </div>
+</div>

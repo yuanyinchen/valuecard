@@ -1,0 +1,31 @@
+---
+import DesktopHero from "./DesktopHero.astro";
+import MobileHero from "./MobileHero.astro";
+
+interface Props {
+    entry: any;
+    cardId: string;
+    annualFee: string;
+    introOffer: string;
+    offerValue: string;
+    rewardsRate: string;
+    ftf: string;
+    regularApr: string;
+    expertScore: number;
+    verifiedAt: string;
+    creditScoreLabel: string;
+    subtitle: string;
+    applyUrl: string;
+}
+
+const props = Astro.props;
+---
+
+<div id="overview" class="bg-white border border-slate-200 rounded-[28px] md:rounded-lg overflow-hidden shadow-sm md:shadow-none scroll-mt-24">
+    <div class="hidden md:block">
+        <DesktopHero {...props} />
+    </div>
+    <div class="md:hidden">
+        <MobileHero {...props} />
+    </div>
+</div>

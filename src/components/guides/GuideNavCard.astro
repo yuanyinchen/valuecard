@@ -1,0 +1,30 @@
+---
+interface Props {
+  currentId?: string;
+  items: Array<{ id: string; title: string; href: string }>;
+}
+const { currentId, items } = Astro.props;
+---
+
+<div class="sticky top-6 rounded-[24px] border border-slate-200 bg-white shadow-sm p-5">
+  <div class="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">Browse by topic</div>
+  <nav class="mt-5 space-y-2" aria-label="Guides navigation">
+    {items.map((item) => {
+      const isActive = item.id === currentId;
+      return (
+        <a
+          href={item.href}
+          class:list={[
+            "w-full flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-medium transition block",
+            isActive
+              ? "bg-sky-50 text-sky-700 border border-sky-200 shadow-sm"
+              : "text-slate-700 hover:bg-slate-50 border border-transparent",
+          ]}
+        >
+          <span>{item.title}</span>
+          <span class="text-slate-400">›</span>
+        </a>
+      );
+    })}
+  </nav>
+</div>

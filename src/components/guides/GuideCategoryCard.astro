@@ -1,0 +1,49 @@
+---
+interface Props {
+  title: string;
+  description: string;
+  href: string;
+  examplePills?: string[];
+  featured?: boolean;
+}
+const { title, description, href, examplePills = [], featured = false } = Astro.props;
+---
+
+<a
+  href={href}
+  class:list={[
+    "guide-category-card block rounded-2xl border transition-all duration-200",
+    featured
+      ? "border-cyan-200/70 bg-gradient-to-br from-cyan-50/40 to-white hover:border-cyan-300/80 hover:shadow-[0_8px_30px_-12px_rgba(6,182,212,0.15)]"
+      : "border-slate-200/80 bg-white hover:border-slate-300 hover:shadow-[0_8px_30px_-12px_rgba(15,23,42,0.08)]",
+  ]}
+>
+  <div class="p-6 md:p-7">
+    {featured && (
+      <span class="inline-block text-[10px] font-bold uppercase tracking-[0.12em] text-cyan-600 mb-3">Featured</span>
+    )}
+    <h3 class="text-[18px] font-bold text-slate-900 leading-tight mb-2">{title}</h3>
+    <p class="text-[14px] text-slate-600 leading-relaxed mb-4">{description}</p>
+    {examplePills.length > 0 && (
+      <div class="flex flex-wrap gap-2">
+        {examplePills.slice(0, 3).map((pill) => (
+          <span
+            class:list={[
+              "inline-flex rounded-full px-2.5 py-1 text-[11px] font-medium",
+              featured ? "bg-cyan-50/80 text-cyan-700 border border-cyan-100/60" : "bg-slate-50 text-slate-600 border border-slate-200/80",
+            ]}
+          >
+            {pill}
+          </span>
+        ))}
+      </div>
+    )}
+  </div>
+</a>
+
+<style>
+.guide-category-card {
+  text-decoration: none;
+  color: inherit;
+}
+</style>

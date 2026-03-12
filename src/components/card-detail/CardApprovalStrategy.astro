@@ -1,0 +1,91 @@
+---
+interface IssuerRule {
+    rule: string;
+    description?: string;
+}
+interface Approval {
+    difficulty?: "easy" | "medium" | "hard";
+    recommended_credit_score?: number;
+    issuer_rules?: IssuerRule[];
+    tips?: string[];
+}
+interface Props {
+    approval?: Approval;
+    rules?: string[];
+    cardTitle?: string;
+}
+const { approval, rules, cardTitle } = Astro.props;
+const legacyRules = rules ?? [];
+const issuerRules = approval?.issuer_rules ?? [];
+const tips = approval?.tips ?? [];
+const hasApproval = approval && (approval.difficulty != null || approval.recommended_credit_score != null || issuerRules.length > 0 || tips.length > 0);
+const hasLegacy = !hasApproval && legacyRules.length > 0;
+
+const RULE_LABELS: Record<string, string> = {
+    chase_5_24: "Subject to Chase 5/24 approval rule.",
+};
+function ruleLabel(id: string): string {
+    return RULE_LABELS[id] ?? id.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+---
+
+<section class="bg-white border border-slate-200 rounded-lg overflow-hidden">
+    <div class="px-6 py-4 border-b border-slate-200">
+        <h2 class="text-[16px] font-bold text-[#101828] leading-tight">Approval Strategy</h2>
+    </div>
+    <div class="p-6 space-y-5">
+        {hasApproval ? (
+            <>
+                {approval.recommended_credit_score != null && (
+                    <div>
+                        <h3 class="approval-block-title"><span aria-hidden="true">📊</span> Recommended credit score</h3>
+                        <p class="text-base font-medium text-[#344054] mt-1">Recommended credit score: {approval.recommended_credit_score}+</p>
+                    </div>
+                )}
+                {issuerRules.length > 0 && issuerRules.map((r: IssuerRule) => (
+                    <div>
+                        <h3 class="approval-block-title"><span aria-hidden="true">📉</span> {r.rule}</h3>
+                        {r.description && <p class="text-base font-medium text-[#344054] mt-1">{r.description}</p>}
+                    </div>
+                ))}
+                {tips.length > 0 && (
+                    <div>
+                        <h3 class="approval-block-title"><span aria-hidden="true">📈</span> Best approval timing</h3>
+                        <p class="text-base font-medium text-[#344054] mt-1 mb-2">Apply when:</p>
+                        <ul class="space-y-1.5 text-base font-medium text-[#344054]">
+                            {tips.map((t: string) => (
+                                <li class="flex items-start gap-2">
+                                    <span class="text-[#98A2B3] shrink-0">•</span>
+                                    {t}
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+            </>
+        ) : hasLegacy ? (
+            <ul class="space-y-2 text-base font-medium text-[#344054]">
+                {legacyRules.map((r: string) => (
+                    <li class="flex items-start gap-2">
+                        <span class="text-[#98A2B3] shrink-0">•</span>
+                        {ruleLabel(r)}
+                    </li>
+                ))}
+            </ul>
+        ) : (
+            <p class="text-base font-medium text-[#667085]">Check issuer rules and credit profile. {cardTitle ? `Eligibility may vary for ${cardTitle}.` : ""}</p>
+        )}
+    </div>
+</section>
+
+<style>
+.approval-block-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #101828;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+</style>

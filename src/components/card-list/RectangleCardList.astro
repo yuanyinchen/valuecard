@@ -1,0 +1,96 @@
+---
+import { Image } from "astro:assets";
+
+export interface Props {
+  cards: Array<{
+    slug: string;
+    title: string;
+    image: unknown;
+    verdict: string;
+    highlights: string[];
+    annualFee: string;
+    annualFeeLabel?: string;
+    tags?: string[];
+    referralUrl: string;
+  }>;
+  cardHrefBase?: string;
+}
+
+const { cards, cardHrefBase = "/cards" } = Astro.props;
+---
+
+<div class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+  {cards.map((card, index) => {
+    const cardHref = `${cardHrefBase}/${card.slug}`;
+    const isLast = index === cards.length - 1;
+    return (
+      <article
+        class:list={[
+          "grid gap-5 items-start px-5 py-5 md:grid-cols-[88px_minmax(0,1fr)_176px]",
+          !isLast && "border-b border-slate-200",
+        ]}
+      >
+        <a href={cardHref} class="block">
+          <div class="aspect-[1.58] rounded-lg overflow-hidden border border-slate-200 bg-slate-100">
+            {typeof card.image === "object" ? (
+              <Image src={card.image} alt={card.title} width={220} height={140} class="w-full h-full object-cover" />
+            ) : (
+              <img src={card.image as string} alt={card.title} class="w-full h-full object-cover" />
+            )}
+          </div>
+        </a>
+
+        <div class="min-w-0">
+          <h3 class="text-2xl font-black tracking-tight text-slate-900 mb-1">
+            {card.title}
+          </h3>
+          <p class="text-[13px] text-slate-600 leading-6 mb-3">
+            {card.verdict}
+          </p>
+          <ul class="space-y-2 text-sm text-slate-600">
+            {card.highlights.map((highlight) => (
+              <li class="flex items-center gap-2">
+                <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"></path></svg>
+                {highlight}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div class="flex flex-col gap-3 text-left md:text-right md:items-end md:self-stretch">
+          <div>
+            <p class="text-[28px] font-black tracking-tight text-slate-900">
+              {card.annualFee}
+            </p>
+            {card.annualFeeLabel && (
+              <p class="text-sm text-slate-500 -mt-2">{card.annualFeeLabel}</p>
+            )}
+          </div>
+          {card.tags && card.tags.length > 0 && (
+            <div class="flex flex-nowrap items-center gap-2 overflow-hidden md:justify-end">
+              {card.tags.slice(0, 3).map((tag) => (
+                <span class="inline-flex shrink-0 items-center rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 whitespace-nowrap">
+                  {tag.replace(/_/g, " ")}
+                </span>
+              ))}
+            </div>
+          )}
+          <div class="flex flex-nowrap items-center gap-2 md:mt-auto md:justify-end">
+            <a
+              href={cardHref}
+              class="inline-flex min-w-[114px] whitespace-nowrap items-center justify-center rounded-md border border-slate-300 bg-slate-50 px-4 py-1.5 text-sm font-medium text-slate-700 hover:border-slate-400 hover:bg-slate-100 transition-colors"
+            >
+              View Review
+            </a>
+            <a
+              href={card.referralUrl}
+              class="inline-flex min-w-[104px] whitespace-nowrap items-center justify-center rounded-md bg-cyan-500/90 px-5 py-1.5 text-sm font-medium text-white hover:bg-cyan-500 transition-colors"
+            >
+              Apply
+            </a>
+          </div>
+        </div>
+      </article>
+    );
+  })}
+</div>

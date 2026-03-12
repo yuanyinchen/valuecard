@@ -1,0 +1,208 @@
+---
+interface EarnItem {
+    multiplier?: number;
+    category?: string;
+    channel?: string;
+    notes?: string;
+    exclusions?: string[];
+    label?: string;
+}
+interface Props {
+    earn: EarnItem[];
+    summary?: string;
+    summaryLabel?: string;
+}
+const { earn, summary, summaryLabel } = Astro.props;
+const list = (earn ?? []).filter(
+    (e: EarnItem) =>
+        e.multiplier != null || (typeof e.category === "string" && e.category.length > 0) || (typeof e.notes === "string" && e.notes.trim().length > 0)
+);
+
+function humanize(s: string): string {
+    return s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+function displayExclusion(x: unknown): string {
+    const raw = typeof x === "string" ? x : String(x ?? "");
+    const stripped = raw.replace(/^["\u201c\u201d]+|["\u201c\u201d]+$/g, "").trim();
+    return humanize(stripped);
+}
+---
+
+{list.length > 0 && (
+    <section id="rewards" class="rewards-breakdown-section bg-white border border-slate-200 rounded-[28px] md:rounded-lg shadow-sm md:shadow-none scroll-mt-24">
+        <div class="mb-3 p-4 md:px-6 md:py-3 md:border-b md:border-slate-200">
+            <h2 class="text-[24px] md:text-[15px] font-bold tracking-tight text-slate-950 leading-tight">Rewards Breakdown</h2>
+            {summary && <p class="mt-2 text-[15px] leading-7 text-slate-600 md:hidden">{summaryLabel && `${summaryLabel} `}{summary}</p>}
+        </div>
+        <div class="px-4 pb-4 md:px-6 md:py-4">
+            <ul class="space-y-2.5 md:space-y-3 list-none" role="list">
+            {list.map((e: EarnItem) => {
+                const exclusions = Array.isArray(e.exclusions) ? e.exclusions.filter(Boolean) : [];
+                const hasExclusions = exclusions.length > 0;
+                const hasMultiplier = e.multiplier != null;
+                const hasCategory = e.category != null;
+                const hasNotes = typeof e.notes === "string" && e.notes.trim().length > 0;
+                const notesOnly = hasNotes && !hasMultiplier && !hasCategory;
+                const labelStr = e.label ?? (e.channel === "chase_travel" ? "Travel via Chase Travel" : hasCategory ? humanize(e.category ?? "") : (e.notes ?? "").trim());
+                const valueStr = hasMultiplier ? `${e.multiplier}x points` : (e.notes ?? "—");
+                return (
+                    <li class="reward-item reward-item-block">
+                        <div class="md:hidden flex items-center justify-between gap-4 rounded-xl border border-slate-200 px-3.5 py-3">
+                            <span class="text-[14px] text-slate-700">{labelStr}</span>
+                            <span class="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[13px] font-semibold text-slate-950">{valueStr}</span>
+                        </div>
+                        <div class="hidden md:flex items-start gap-3">
+                        {!notesOnly && <span class="reward-bullet" aria-hidden="true"></span>}
+                        <div class="min-w-0 flex-1 reward-item-inner">
+                            <div class="reward-header-row">
+                                <div class="reward-left-content flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                    {hasMultiplier && <span class="reward-multiplier">{e.multiplier}x</span>}
+                                    {hasCategory && <span class="reward-category">{humanize(e.category ?? "")}</span>}
+                                    {hasNotes && !notesOnly && (
+                                        <span class="inline-flex items-baseline gap-x-1.5">
+                                            <span class="reward-notes-sep">·</span>
+                                            <span class="reward-notes">{(e.notes ?? "").trim()}</span>
+                                        </span>
+                                    )}
+                                    {notesOnly && (
+                                        <span class="reward-notes-standalone leading-relaxed">
+                                            {e.label && <span class="reward-notes-standalone-label">{e.label}: </span>}
+                                            {(e.notes ?? "").trim()}
+                                        </span>
+                                    )}
+                                </div>
+                                {hasExclusions && (
+                                    <details class="reward-exclusions-details">
+                                        <summary class="reward-exclusions-trigger cursor-pointer list-none inline-flex items-center gap-1 shrink-0 whitespace-nowrap [&::-webkit-details-marker]:hidden">
+                                            <span class="reward-chevron-closed" aria-hidden="true">▾</span>
+                                            <span class="reward-chevron-open" aria-hidden="true">▴</span>
+                                            See exclusions ({exclusions.length})
+                                        </summary>
+                                        <div class="reward-exclusions-panel">
+                                            <ul class="reward-exclusions-list pl-4 space-y-1 text-[12px] text-[#667085] list-none border-l border-slate-200">
+                                                {exclusions.map((x: unknown) => (
+                                                    <li class="pl-3">{displayExclusion(x)}</li>
+                                                ))}
+                                            </ul>
+                                        </div>
+                                    </details>
+                                )}
+                            </div>
+                        </div>
+                        </div>
+                    </li>
+                );
+            })}
+        </ul>
+        {summary && (
+            <p class="rewards-summary px-4 md:px-6 pb-4 pt-2 text-[13px] text-[#475569] leading-relaxed hidden md:block">
+                {summaryLabel && <span class="rewards-summary-label">{summaryLabel}: </span>}
+                {summary}
+            </p>
+        )}
+        </div>
+    </section>
+)}
+
+<style>
+.rewards-breakdown-section .reward-chevron-open { display: none; }
+.rewards-breakdown-section .reward-chevron-closed { display: inline; }
+.rewards-breakdown-section details[open] .reward-chevron-open { display: inline; }
+.rewards-breakdown-section details[open] .reward-chevron-closed { display: none; }
+/* Three-tier hierarchy: multiplier > category > notes */
+.rewards-breakdown-section .reward-multiplier {
+  font-size: 16px;
+  font-weight: 700;
+  color: #101828;
+}
+.rewards-breakdown-section .reward-category {
+  font-size: 14px;
+  font-weight: 600;
+  color: #475569;
+}
+.rewards-breakdown-section .reward-notes-sep {
+  color: #94a3b8;
+}
+.rewards-breakdown-section .reward-notes {
+  font-size: 12px;
+  font-weight: 400;
+  color: #64748b;
+}
+.rewards-breakdown-section .reward-notes-standalone {
+  font-size: 12px;
+  font-weight: 400;
+  color: #94a3b8;
+}
+.rewards-breakdown-section .reward-notes-standalone-label {
+  font-weight: 500;
+  color: #64748b;
+}
+/* Editorial marker: refined dot, muted color, aligned with first line */
+.rewards-breakdown-section .reward-bullet {
+  display: block;
+  width: 4px;
+  height: 4px;
+  margin-top: 0.5em;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+/* Each item as a content block: tighter inside, consistent rhythm */
+.rewards-breakdown-section .reward-item-block {
+  padding: 2px 0;
+}
+/* Accordion: header row fixed, expanded panel below (full width) */
+.rewards-breakdown-section .reward-item-inner {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto;
+  grid-template-areas: "left summary";
+  gap: 4px 8px;
+  align-items: baseline;
+}
+.rewards-breakdown-section .reward-item-inner:has(.reward-exclusions-details[open]) {
+  grid-template-rows: auto auto;
+  grid-template-areas:
+    "left summary"
+    "panel panel";
+}
+.rewards-breakdown-section .reward-header-row {
+  display: contents;
+}
+.rewards-breakdown-section .reward-left-content {
+  grid-area: left;
+  min-width: 0;
+  line-height: 1.35;
+}
+.rewards-breakdown-section .reward-exclusions-details {
+  display: contents;
+}
+.rewards-breakdown-section .reward-exclusions-details summary {
+  grid-area: summary;
+  justify-self: end;
+}
+.rewards-breakdown-section .reward-exclusions-trigger {
+  font-size: 10px;
+  font-weight: 500;
+  color: #556b7a;
+  line-height: 1.4;
+}
+.rewards-breakdown-section .reward-exclusions-trigger:hover {
+  color: #334155;
+}
+.rewards-breakdown-section .reward-exclusions-details .reward-exclusions-panel {
+  grid-area: panel;
+  margin-top: 4px;
+  padding-left: 0;
+}
+.rewards-breakdown-section .reward-exclusions-details:not([open]) .reward-exclusions-panel {
+  display: none;
+}
+.rewards-breakdown-section .rewards-summary {
+  margin-top: 0;
+}
+.rewards-breakdown-section .rewards-summary-label {
+  font-weight: 600;
+  color: #334155;
+}
+</style>

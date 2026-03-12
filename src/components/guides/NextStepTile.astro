@@ -1,0 +1,25 @@
+---
+interface Props {
+  label: string;
+  href: string;
+}
+const { label, href } = Astro.props;
+---
+
+<a
+  href={href}
+  class="next-step-tile block rounded-[20px] border border-slate-200 bg-slate-50/60 p-5 hover:bg-slate-50 transition"
+>
+  <div class="text-base font-semibold tracking-tight text-slate-950">{label}</div>
+  <div class="mt-4 flex items-center justify-between text-sm font-medium text-sky-700">
+    <span>Open</span>
+    <span class="text-slate-300">→</span>
+  </div>
+</a>
+
+<style>
+.next-step-tile {
+  text-decoration: none;
+  color: inherit;
+}
+</style>

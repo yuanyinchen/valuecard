@@ -1,0 +1,113 @@
+---
+import { Image } from "astro:assets";
+
+interface Props {
+    entry: any;
+    cardId: string;
+    annualFee: string;
+    introOffer: string;
+    offerValue: string;
+    rewardsRate: string;
+    ftf: string;
+    regularApr: string;
+    expertScore: number;
+    verifiedAt: string;
+    creditScoreLabel: string;
+    subtitle: string;
+    applyUrl: string;
+}
+
+const { entry, cardId, annualFee, introOffer, offerValue, rewardsRate, ftf, regularApr, expertScore, verifiedAt, creditScoreLabel, subtitle, applyUrl } = Astro.props;
+const d = entry.data;
+const applicationStatus = d.application_status ?? "Open";
+const stars = Math.min(5, Math.round((expertScore / 10) * 5 * 2) / 2);
+const earn = d.rewards?.earn ?? [];
+const topEarn = earn.filter((e: any) => e.multiplier > 1).sort((a: any, b: any) => b.multiplier - a.multiplier)[0];
+const topRewardDisplay = topEarn
+    ? `${topEarn.multiplier}x ${((topEarn.category ?? "").replace(/_/g, " ") || (topEarn.channel === "chase_travel" ? "travel" : ((topEarn.notes ?? "").split(" ")[0] || "")))}`.trim()
+    : (rewardsRate.split("/")[0]?.trim() || "—");
+const wo = d.welcome_offer;
+const welcomeNum = wo?.bonus ? wo.bonus.toLocaleString() : (introOffer.split(" ")[0] ?? "—");
+const welcomeUnit = wo?.currency ?? (introOffer.split(" ").slice(1).join(" ") || "points");
+---
+
+<div class="p-4">
+    <div class="relative overflow-hidden rounded-[22px] border border-slate-200 bg-gradient-to-br from-cyan-900 via-sky-700 to-slate-950 p-4">
+        <div class="absolute right-3 top-3 rounded-full bg-green-100 px-2 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-green-700">
+            {applicationStatus}
+        </div>
+        <div class="mx-auto aspect-[1.58] w-[176px] rounded-xl overflow-hidden border border-white/20 shadow-lg">
+            {typeof d.image === "object" ? (
+                <Image src={d.image} alt={d.title} width={280} height={178} class="w-full h-full object-cover opacity-95" />
+            ) : (
+                <img src={d.image} alt={d.title} class="w-full h-full object-cover opacity-95" style="background: linear-gradient(90deg, white 50%, #38bdf8 50%)" onerror="this.src='https://placehold.co/400x250/0a2e6e/white?text=Card'" />
+            )}
+        </div>
+    </div>
+
+    <div class="mt-4 space-y-3">
+        <div>
+            <h1 class="text-[28px] font-bold tracking-tight text-slate-950 leading-[1.08]">
+                {d.title}
+            </h1>
+            <div class="mt-2 flex items-center gap-2 text-amber-500">
+                <span class="text-sm" aria-hidden="true">
+                    {[1,2,3,4,5].map((i) => {
+                        const isFull = i < stars;
+                        const isHalf = i === Math.ceil(stars) && stars % 1 !== 0;
+                        return isFull ? (
+                            <span class="text-amber-500">★</span>
+                        ) : isHalf ? (
+                            <span class="relative inline-block w-[1em] text-sm">
+                                <span class="text-amber-500/30">☆</span>
+                                <span class="absolute left-0 top-0 overflow-hidden" style="width: 50%"><span class="text-amber-500">★</span></span>
+                            </span>
+                        ) : (
+                            <span class="text-amber-500/30">☆</span>
+                        );
+                    })}
+                </span>
+                <span class="text-sm font-bold text-slate-950">{expertScore}/100</span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 rounded-[22px] border border-slate-200 bg-slate-50 p-3">
+            <div>
+                <div class="text-[11px] uppercase tracking-[0.14em] text-slate-500">Annual fee</div>
+                <div class="mt-1 text-xl font-bold text-slate-950">{annualFee}</div>
+            </div>
+            <div>
+                <div class="text-[11px] uppercase tracking-[0.14em] text-slate-500">Welcome offer</div>
+                <div class="mt-1 text-xl font-bold text-slate-950">{welcomeNum}</div>
+                <div class="text-[11px] text-slate-500">{welcomeUnit}</div>
+            </div>
+            <div>
+                <div class="text-[11px] uppercase tracking-[0.14em] text-slate-500">Reward rate</div>
+                <div class="mt-1 text-base font-semibold text-slate-950">{topRewardDisplay}</div>
+            </div>
+            <div>
+                <div class="text-[11px] uppercase tracking-[0.14em] text-slate-500">Foreign fee</div>
+                <div class="mt-1 text-base font-semibold text-slate-950">{ftf}</div>
+            </div>
+        </div>
+
+        <a
+            href={applyUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex items-center justify-center gap-2 rounded-2xl bg-cyan-500 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-cyan-600"
+        >
+            Apply Now
+            <span aria-hidden="true">→</span>
+        </a>
+
+        <div class="flex items-center justify-between gap-4 text-[12px] text-slate-500">
+            <span>Credit score: {creditScoreLabel}</span>
+            <span>Verified · {verifiedAt}</span>
+        </div>
+
+        {subtitle && (
+            <p class="text-[15px] leading-7 text-slate-600">{subtitle}</p>
+        )}
+    </div>
+</div>
