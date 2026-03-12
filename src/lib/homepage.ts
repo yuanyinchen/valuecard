@@ -1,18 +1,17 @@
 /**
- * Homepage data loader.
- * Fetches collections, maps slugs, assembles featured cards.
- * Keeps index.astro as a pure presentation layer.
+ * Homepage loader: fetches collections, maps slugs, assembles featured cards.
+ * Returns a flat view model so pages never touch content schema.
  */
 
 import { getCollection } from "astro:content";
-import { slugFromEntry } from "./card-list-utils";
+import { slugFromEntry } from "../data/card-list-utils";
 import {
   startingPoints,
   featuredGuides,
   trustPoints,
-} from "./homepage-config";
+} from "../data/homepage-config";
 
-export type { StartingPoint, FeaturedGuide, TrustPoint } from "./homepage-config";
+export type { StartingPoint, FeaturedGuide, TrustPoint } from "../data/homepage-config";
 
 const formatAnnualFeeShort = (fee?: number): string => {
   if (fee == null) return "Fee not listed";
@@ -20,9 +19,12 @@ const formatAnnualFeeShort = (fee?: number): string => {
   return `$${fee}`;
 };
 
+/** Flat view model for featured cards. No content schema leakage. */
 export interface FeaturedCardItem {
-  card: import("astro:content").CollectionEntry<"cards">;
   slug: string;
+  title: string;
+  image: unknown;
+  referralUrl: string;
   label: string;
   kicker: string;
   description: string;
@@ -52,15 +54,18 @@ export async function loadHomepageData(): Promise<HomepageData> {
     .map((pick) => {
       const card = cardsBySlug.get(pick.card);
       if (!card) return null;
+      const d = card.data;
       return {
-        card,
         slug: pick.card,
+        title: d.title ?? "Card",
+        image: d.image,
+        referralUrl: d.referral_url ?? "#",
         label: pick.label,
         kicker: pick.kicker,
         description: pick.description,
         highlights: pick.highlights ?? [],
         cta: pick.cta ?? "View card details",
-        annualFee: formatAnnualFeeShort(card.data.fees?.annual_fee),
+        annualFee: formatAnnualFeeShort(d.fees?.annual_fee),
       };
     })
     .filter((x): x is FeaturedCardItem => x != null);
