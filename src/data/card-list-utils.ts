@@ -125,13 +125,14 @@ export const quickCategoriesFor = (entry: any) => {
 };
 
 export const starRatingFromExpertScore = (expertScore: number) => {
-  if (expertScore >= 95) return 5;
-  if (expertScore >= 90) return 4.5;
-  if (expertScore >= 80) return 4;
-  if (expertScore >= 70) return 3.5;
-  if (expertScore >= 60) return 3;
-  if (expertScore >= 50) return 2.5;
-  if (expertScore >= 40) return 2;
+  const score = expertScore <= 10 ? expertScore * 10 : expertScore;
+  if (score >= 95) return 5;
+  if (score >= 90) return 4.5;
+  if (score >= 80) return 4;
+  if (score >= 70) return 3.5;
+  if (score >= 60) return 3;
+  if (score >= 50) return 2.5;
+  if (score >= 40) return 2;
   return 1;
 };
 

@@ -49,6 +49,18 @@ footer_columns:
         href: /best-credit-cards/travel
       - label: Best No Annual Fee Cards
         href: /best-credit-cards/travel
+  - title: Issuers
+    links:
+      - label: Chase
+        href: /cards/chase
+      - label: Amex
+        href: /cards/amex
+      - label: Capital One
+        href: /cards/capital-one
+      - label: Citi
+        href: /cards/citi
+      - label: Bilt
+        href: /cards/bilt
   - title: About
     links:
       - label: About ValueCard.AI
@@ -89,6 +101,18 @@ mobile_sections:
         href: /best-credit-cards/travel
       - label: Best No Annual Fee Cards
         href: /best-credit-cards/travel
+  - title: Issuers
+    links:
+      - label: Chase
+        href: /cards/chase
+      - label: Amex
+        href: /cards/amex
+      - label: Capital One
+        href: /cards/capital-one
+      - label: Citi
+        href: /cards/citi
+      - label: Bilt
+        href: /cards/bilt
   - title: About
     links:
       - label: About ValueCard.AI

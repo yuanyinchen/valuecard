@@ -28,7 +28,8 @@ const topRewardDisplay = topEarn
     : (rewardsRate.split("/")[0]?.trim() || "—");
 const wo = d.welcome_offer;
 const welcomeNum = wo?.bonus ? wo.bonus.toLocaleString() : (introOffer.split(" ")[0] ?? "—");
-const welcomeUnit = wo?.currency ?? (introOffer.split(" ").slice(1).join(" ") || "points");
+const parsedUnit = introOffer.split(" ").slice(1).join(" ") || "points";
+const welcomeUnit = wo?.currency ?? parsedUnit;
 ---
 
 <div class="p-4">

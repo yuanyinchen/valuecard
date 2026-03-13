@@ -4,6 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 import tailwindcss from '@tailwindcss/vite';
+import yaml from '@modyfi/vite-plugin-yaml';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -26,10 +27,10 @@ function watchContentReload() {
 // https://astro.build/config
 export default defineConfig({
   vite: {
-    plugins: [tailwindcss(), watchContentReload()]
+    plugins: [yaml(), tailwindcss(), watchContentReload()]
   },
   server: {
-    port: 4321,
+    port: 4322,
     host: true, // 监听 0.0.0.0，支持手机通过局域网 IP 访问
   },
   integrations: []

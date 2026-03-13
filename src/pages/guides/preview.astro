@@ -1,0 +1,34 @@
+---
+/**
+ * Preview page for the guide mobile wireframe.
+ * Visit /guides/preview to see the mobile layout.
+ */
+import Layout from "../../layouts/Layout.astro";
+import GuideMobileWireframePreview from "../../components/guides/GuideMobileWireframePreview.astro";
+---
+
+<Layout title="Guide Mobile Wireframe Preview" description="Mobile wireframe preview for guide articles">
+  <GuideMobileWireframePreview
+    title="Is the Chase Sapphire Preferred Annual Fee Worth It?"
+    cardTitle="Chase Sapphire Preferred"
+    cardSlug="chase-sapphire-preferred"
+    updatedAt="Updated March 2026"
+    readTime="6 min read"
+    quickAnswer="Yes — for many travelers, the $95 annual fee can be worth it if you use the sign-up bonus, transfer partners, and travel protections at least once or twice a year."
+    quickAnswerVerdict="Worth it for most casual-to-frequent travelers"
+    annualFee="$95"
+    welcomeBonus="60,000 points"
+    expertRating="9.4/10"
+    cardHighlights="Transfer partners, travel protections, strong first-year value"
+    relatedGuides={[
+      { title: "Chase Sapphire Preferred vs Venture Rewards", description: "A simple breakdown of annual fee, rewards value, and travel flexibility.", href: "/cards/chase-sapphire-preferred/compare" },
+      { title: "Best Chase Cards for Travel in 2026", description: "See which Chase cards offer the best value for casual and frequent travelers.", href: "/best-credit-cards/travel" },
+      { title: "When a $95 Annual Fee Is Worth Paying", description: "A practical framework for deciding whether a mid-tier travel card makes sense.", href: "/cards/chase-sapphire-preferred/annual-fee-worth-it" },
+    ]}
+    relatedCards={[
+      { name: "Chase Sapphire Reserve", tag: "Premium travel", bonus: "60,000 points", fee: "$550 annual fee", rating: "9.2" },
+      { name: "Capital One Venture Rewards", tag: "Simple travel rewards", bonus: "75,000 miles", fee: "$95 annual fee", rating: "9.0" },
+      { name: "Wells Fargo Autograph Journey", tag: "Lower-friction travel", bonus: "60,000 points", fee: "$95 annual fee", rating: "8.6" },
+    ]}
+  />
+</Layout>

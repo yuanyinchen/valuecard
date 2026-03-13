@@ -21,7 +21,10 @@ export async function getStaticPaths() {
 const { entry } = Astro.props;
 const { title, description, key_takeaways, card_slug, category, issuer, updated_at } = entry.data;
 
-const { Content } = await entry.render();
+const { Content, headings } = await entry.render();
+const jumpLinks = (headings ?? [])
+  .filter((h: { depth: number; text?: string; slug?: string }) => h.depth === 2)
+  .map((h: { depth: number; text?: string; slug?: string }) => ({ text: h.text ?? "", slug: h.slug ?? h.text?.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "") ?? "" }));
 
 const formattedDate = updated_at
   ? (() => {
@@ -66,7 +69,19 @@ const relatedCardsFallback = [
 ];
 const relatedCardsFinal = relatedCards.length > 0 ? relatedCards : relatedCardsFallback;
 
-type CardData = { fees?: { annual_fee?: number }; rewards?: { currency?: string }; issuer?: string; subtitle?: string; expert_summary?: string; referral_url?: string; image?: unknown; welcome_offer?: { bonus?: number; currency?: string } };
+type RelatedCardFull = { name: string; tag: string; bonus: string; fee: string; rating: string; href: string; compareHref: string };
+const relatedCardsMobile: RelatedCardFull[] = (relatedCards.length > 0 ? cards.filter((c) => hub.relatedCardSlugs.includes(getCardSlug(c))).slice(0, 4) : cards.filter((c) => ["chase-sapphire-reserve", "chase-freedom-unlimited", "amex-gold"].includes(getCardSlug(c)))).map((c) => {
+  const slug = getCardSlug(c);
+  const d = c.data as { title?: string; tags?: string[]; best_for?: string[]; fees?: { annual_fee?: number }; welcome_offer?: { bonus?: number; currency?: string }; expert_score?: number };
+  const tag = (d.tags?.[0] ?? d.best_for?.[0] ?? "Travel").replace(/-/g, " ").replace(/\b\w/g, (x) => x.toUpperCase());
+  const bonus = d.welcome_offer?.bonus ? `${(d.welcome_offer.bonus / 1000).toFixed(0)}k ${d.welcome_offer.currency ?? "points"}` : "—";
+  const fee = d.fees?.annual_fee != null ? `$${d.fees!.annual_fee} annual fee` : "—";
+  const rating = d.expert_score != null ? (d.expert_score >= 10 ? (d.expert_score / 10).toFixed(1) : d.expert_score.toFixed(1)) : "—";
+  const compareHref = `/cards/compare/${card_slug}-vs-${slug}`;
+  return { name: d.title ?? slug.replace(/-/g, " "), tag, bonus, fee, rating, href: `/cards/${slug}`, compareHref };
+});
+
+type CardData = { fees?: { annual_fee?: number }; rewards?: { currency?: string }; issuer?: string; subtitle?: string; expert_summary?: string; expert_score?: number; referral_url?: string; image?: unknown; welcome_offer?: { bonus?: number; currency?: string } };
 const cardData: CardData | undefined = cardEntry?.data;
 const annualFee = cardData?.fees?.annual_fee != null ? `$${cardData.fees!.annual_fee}` : "—";
 const rewardsCurrency = cardData?.rewards?.currency ?? "points";
@@ -132,9 +147,216 @@ const welcomeOfferStr = cardData?.welcome_offer?.bonus
       display: block; margin-bottom: 0.35rem; font-size: 0.78rem; font-weight: 700;
       letter-spacing: 0.12em; text-transform: uppercase; color: #475569;
     }
+    @media (max-width: 767px) {
+      .guide-mobile-prose { font-size: 14px; line-height: 1.7; }
+      .guide-mobile-prose h2 { font-size: 1.2rem; margin-top: 2rem; }
+      .guide-mobile-prose h3 { font-size: 1.05rem; }
+      .guide-mobile-prose h4 { font-size: 0.9rem; }
+      .guide-mobile-prose ul, .guide-mobile-prose ol { margin: 0.75rem 0 1rem; padding-left: 1.2rem; }
+      .guide-mobile-prose table { font-size: 13px; }
+    }
   </style>
 
-  <div class="min-h-screen bg-slate-50 px-6 py-10 text-slate-900 lg:px-8">
+  <div class="min-h-0 bg-slate-50 text-slate-900 md:min-h-screen">
+    <!-- Mobile layout (wireframe) - visible below md -->
+    <div class="md:hidden">
+      <div class="mx-auto max-w-md pb-6">
+        <main class="px-4 py-5">
+          <article class="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
+            <div class="px-5 pb-4 pt-5 sm:px-6">
+              <nav class="mb-2 text-[11px] text-slate-400" aria-label="Breadcrumb">
+                <a href={`/cards/${card_slug}`} class="hover:text-slate-600">{cardTitle}</a>
+                <span class="mx-1">›</span>
+                <span class="text-slate-500">Guides</span>
+              </nav>
+              <h1 class="text-[1.7rem] font-bold leading-[1.2] tracking-tight text-slate-950">
+                {title}
+              </h1>
+
+              <div class="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm text-slate-500">
+                {formattedDate && <span>Updated {formattedDate}</span>}
+              </div>
+
+              {description && (
+                <div class="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-4">
+                  <div class="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">
+                    Quick answer
+                  </div>
+                  <p class="mt-2.5 text-[15px] leading-[1.6] text-slate-800">
+                    {description}
+                  </p>
+                  {key_takeaways && key_takeaways.length > 0 && (
+                    <div class="mt-3 text-sm font-medium text-slate-700">
+                      {key_takeaways[0]}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {cardEntry && (
+                <section class="mt-6">
+                  <div class="flex items-start gap-4">
+                    <div class="h-16 w-24 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 to-blue-700 shadow-inner">
+                      {cardImage && typeof cardImage === "object" && (
+                        <Image src={cardImage as any} alt={cardTitle} width={96} height={64} class="h-full w-full object-cover" />
+                      )}
+                      {cardImage && typeof cardImage === "string" && (
+                        <img src={cardImage} alt={cardTitle} class="h-full w-full object-cover" />
+                      )}
+                    </div>
+                    <div class="min-w-0">
+                      <div class="text-base font-semibold leading-snug">{cardTitle}</div>
+                      <div class="mt-1 text-sm text-slate-500">{rewardsDisplay}</div>
+                      {cardData?.expert_score != null && (
+                        <div class="mt-2 text-xs font-semibold text-amber-600">
+                          Expert rating {(cardData.expert_score >= 10 ? cardData.expert_score / 10 : cardData.expert_score).toFixed(1)}/10
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div class="mt-4 grid grid-cols-2 gap-3">
+                    <div class="rounded-2xl bg-slate-50 p-3">
+                      <div class="text-xs text-slate-500">Annual fee</div>
+                      <div class="mt-1 text-sm font-semibold text-slate-900">{annualFee}</div>
+                    </div>
+                    <div class="rounded-2xl bg-slate-50 p-3">
+                      <div class="text-xs text-slate-500">Welcome bonus</div>
+                      <div class="mt-1 text-sm font-semibold text-slate-900">{welcomeOfferStr ?? "—"}</div>
+                    </div>
+                    <div class="col-span-2 rounded-2xl bg-slate-50 p-3">
+                      <div class="text-xs text-slate-500">Highlights</div>
+                      <div class="mt-1 text-sm font-semibold text-slate-900">
+                        {cardSubtitle}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="mt-4 grid grid-cols-2 gap-3">
+                    <a
+                      href={referralUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="rounded-2xl bg-cyan-500 px-4 py-3 text-center text-sm font-semibold text-white hover:bg-cyan-600"
+                    >
+                      Apply Now
+                    </a>
+                    <a
+                      href={`/cards/${card_slug}`}
+                      class="rounded-2xl border border-slate-300 bg-white px-4 py-3 text-center text-sm font-semibold text-slate-800 hover:border-slate-400 hover:bg-slate-50"
+                    >
+                      Full Review
+                    </a>
+                  </div>
+                </section>
+              )}
+
+              {jumpLinks.length > 0 && (
+                <nav class="mt-5 rounded-2xl bg-slate-50 px-3 py-3">
+                  <div class="text-[13px] font-semibold text-slate-900">Jump to</div>
+                  <div class="mt-2 flex flex-wrap gap-1.5">
+                    {jumpLinks.map((item) => (
+                      <a
+                        href={`#${item.slug}`}
+                        class="rounded-full bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 ring-1 ring-slate-200 hover:ring-slate-300"
+                      >
+                        {item.text}
+                      </a>
+                    ))}
+                  </div>
+                </nav>
+              )}
+
+              <div class="guide-prose guide-mobile-prose mt-5 border-t border-slate-100 pt-5">
+                <Content />
+              </div>
+
+              {relatedCardsMobile.length > 0 && (
+                <section class="mt-7 border-t border-slate-100 pt-6">
+                  <div class="flex items-center justify-between gap-3">
+                    <h2 class="text-xl font-bold tracking-tight">Related cards</h2>
+                    <span class="text-xs font-medium text-slate-500">{relatedCardsMobile.length} picks</span>
+                  </div>
+                  <div class="mt-4 space-y-3">
+                    {relatedCardsMobile.map((card) => (
+                      <article class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                        <div class="flex items-start justify-between gap-3">
+                          <div>
+                            <div class="text-sm font-semibold leading-snug text-slate-900">{card.name}</div>
+                            <div class="mt-1 text-xs text-slate-500">{card.tag}</div>
+                          </div>
+                          <div class="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
+                            {card.rating}
+                          </div>
+                        </div>
+                        <div class="mt-3 grid grid-cols-2 gap-2 text-xs text-slate-600">
+                          <div class="rounded-xl bg-white px-3 py-2 ring-1 ring-slate-200">{card.bonus}</div>
+                          <div class="rounded-xl bg-white px-3 py-2 ring-1 ring-slate-200">{card.fee}</div>
+                        </div>
+                        <div class="mt-3 flex gap-2">
+                          <a
+                            href={card.compareHref}
+                            class="flex-1 rounded-xl bg-blue-600 px-3 py-2.5 text-center text-xs font-semibold text-white hover:bg-blue-700"
+                          >
+                            Compare
+                          </a>
+                          <a
+                            href={card.href}
+                            class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-center text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                          >
+                            Read review
+                          </a>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {relatedGuides.length > 0 && (
+                <section class="mt-4 border-t border-slate-100 pt-4">
+                  <div class="flex items-center justify-between gap-3">
+                    <h2 class="text-xl font-bold tracking-tight">Related guides</h2>
+                    <span class="text-xs font-medium text-slate-500">Read next</span>
+                  </div>
+                  <div class="mt-4 space-y-3">
+                    {relatedGuides.map((g) => (
+                      <a
+                        href={g.href}
+                        class="block rounded-2xl border border-slate-200 p-4 text-[15px] hover:border-slate-300 hover:bg-slate-50/50"
+                      >
+                        <div class="font-semibold leading-snug text-slate-900">{g.title}</div>
+                        <div class="mt-3 font-medium text-blue-700">Read guide →</div>
+                      </a>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
+          </article>
+        </main>
+
+        <div class="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur">
+          <div class="mx-auto flex max-w-md items-center gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="truncate text-sm font-semibold text-slate-900">{cardTitle}</div>
+              <div class="text-xs text-slate-500">{annualFee} annual fee{welcomeOfferStr ? ` · ${welcomeOfferStr} bonus` : ""}</div>
+            </div>
+            <a
+              href={referralUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="rounded-2xl bg-cyan-500 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-cyan-600"
+            >
+              Apply Now
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Desktop layout - visible md and up -->
+    <div class="hidden px-6 py-10 md:block lg:px-8">
     <div class="mx-auto max-w-7xl">
       <div class="grid gap-8 xl:grid-cols-[minmax(0,1fr)_320px]">
         <main>
@@ -328,6 +550,7 @@ const welcomeOfferStr = cardData?.welcome_offer?.bonus
           </div>
         </aside>
       </div>
+    </div>
     </div>
   </div>
 </Layout>

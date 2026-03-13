@@ -1,0 +1,322 @@
+---
+/**
+ * Mobile wireframe preview for guide articles.
+ * Optimized for small screens with sticky header, jump links, and fixed CTA.
+ */
+
+interface RelatedGuide {
+  title: string;
+  description: string;
+  href: string;
+}
+
+interface RelatedCard {
+  name: string;
+  tag: string;
+  bonus: string;
+  fee: string;
+  rating: string;
+}
+
+interface Props {
+  /** Guide title */
+  title: string;
+  /** Card name (e.g. Chase Sapphire Preferred) */
+  cardTitle: string;
+  /** Card slug for links */
+  cardSlug: string;
+  /** Updated date string */
+  updatedAt?: string;
+  /** Read time (e.g. "6 min read") */
+  readTime?: string;
+  /** Quick answer text */
+  quickAnswer: string;
+  /** Quick answer verdict */
+  quickAnswerVerdict?: string;
+  /** Card annual fee display */
+  annualFee: string;
+  /** Card welcome bonus display */
+  welcomeBonus?: string;
+  /** Card expert rating */
+  expertRating?: string;
+  /** Card highlights summary */
+  cardHighlights?: string;
+  /** Jump link labels */
+  jumpLinks?: string[];
+  /** Related guides */
+  relatedGuides?: RelatedGuide[];
+  /** Related cards */
+  relatedCards?: RelatedCard[];
+  /** Value breakdown rows [label, value] */
+  valueRows?: [string, string][];
+}
+
+const {
+  title,
+  cardTitle,
+  cardSlug,
+  updatedAt,
+  readTime,
+  quickAnswer,
+  quickAnswerVerdict = "Worth it for most casual-to-frequent travelers",
+  annualFee,
+  welcomeBonus = "60,000 points",
+  expertRating = "9.4/10",
+  cardHighlights = "Transfer partners, travel protections, strong first-year value",
+  jumpLinks = ["Quick answer", "Why it can be worth it", "When it is not worth it", "Value breakdown", "Related cards"],
+  relatedGuides = [
+    { title: "Chase Sapphire Preferred vs Venture Rewards", description: "A simple breakdown of annual fee, rewards value, and travel flexibility.", href: "#" },
+    { title: "Best Chase Cards for Travel in 2026", description: "See which Chase cards offer the best value for casual and frequent travelers.", href: "#" },
+    { title: "When a $95 Annual Fee Is Worth Paying", description: "A practical framework for deciding whether a mid-tier travel card makes sense.", href: "#" },
+  ],
+  relatedCards = [
+    { name: "Chase Sapphire Reserve", tag: "Premium travel", bonus: "60,000 points", fee: "$550 annual fee", rating: "9.2" },
+    { name: "Capital One Venture Rewards", tag: "Simple travel rewards", bonus: "75,000 miles", fee: "$95 annual fee", rating: "9.0" },
+    { name: "Wells Fargo Autograph Journey", tag: "Lower-friction travel", bonus: "60,000 points", fee: "$95 annual fee", rating: "8.6" },
+  ],
+  valueRows = [
+    ["Welcome bonus value", "$750+"],
+    ["Annual fee", "-$95"],
+    ["Travel protections", "Strong"],
+    ["Transfer partners", "Very good"],
+  ],
+} = Astro.props;
+---
+
+<div class="guide-mobile-wireframe min-h-screen bg-slate-50 text-slate-900">
+  <div class="mx-auto max-w-md pb-28">
+    <header class="sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur">
+      <a href={`/cards/${cardSlug}`} class="text-xs font-medium text-slate-500 hover:text-slate-700">
+        Back to card review
+      </a>
+      <div class="mt-1 text-sm font-semibold">{cardTitle}</div>
+    </header>
+
+    <main class="px-4 py-5">
+      <article class="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
+        <div class="px-5 pb-6 pt-5 sm:px-6">
+          <h1 class="text-[1.7rem] font-bold leading-[1.2] tracking-tight text-slate-950">
+            {title}
+          </h1>
+
+          <div class="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm text-slate-500">
+            {updatedAt && <span>{updatedAt}</span>}
+            {updatedAt && readTime && <span>•</span>}
+            {readTime && <span>{readTime}</span>}
+          </div>
+
+          <div class="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-4">
+            <div class="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">
+              Quick answer
+            </div>
+            <p class="mt-2.5 text-[15px] leading-[1.6] text-slate-800">
+              {quickAnswer}
+            </p>
+            {quickAnswerVerdict && (
+              <div class="mt-3 text-sm font-medium text-slate-700">
+                Verdict: {quickAnswerVerdict}
+              </div>
+            )}
+          </div>
+
+          <section class="mt-6">
+            <div class="flex items-start gap-4">
+              <div class="h-16 w-24 shrink-0 rounded-2xl bg-gradient-to-br from-slate-900 to-blue-700 shadow-inner" />
+              <div class="min-w-0">
+                <div class="text-base font-semibold leading-snug">{cardTitle}</div>
+                <div class="mt-1 text-sm text-slate-500">Best for travel rewards</div>
+                <div class="mt-2 inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">
+                  Expert rating {expertRating}
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-4 grid grid-cols-2 gap-3">
+              <div class="rounded-2xl bg-slate-50 p-3">
+                <div class="text-xs text-slate-500">Annual fee</div>
+                <div class="mt-1 text-sm font-semibold text-slate-900">{annualFee}</div>
+              </div>
+              <div class="rounded-2xl bg-slate-50 p-3">
+                <div class="text-xs text-slate-500">Welcome bonus</div>
+                <div class="mt-1 text-sm font-semibold text-slate-900">{welcomeBonus}</div>
+              </div>
+              <div class="col-span-2 rounded-2xl bg-slate-50 p-3">
+                <div class="text-xs text-slate-500">Highlights</div>
+                <div class="mt-1 text-sm font-semibold text-slate-900">
+                  {cardHighlights}
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-4 grid grid-cols-2 gap-3">
+              <a
+                href={`/cards/${cardSlug}`}
+                class="rounded-2xl border border-slate-300 bg-white px-4 py-3 text-center text-sm font-semibold text-slate-800 hover:border-slate-400 hover:bg-slate-50"
+              >
+                Apply Now
+              </a>
+              <a
+                href={`/cards/${cardSlug}`}
+                class="rounded-2xl border border-slate-300 bg-white px-4 py-3 text-center text-sm font-semibold text-slate-800 hover:border-slate-400 hover:bg-slate-50"
+              >
+                Full Review
+              </a>
+            </div>
+          </section>
+
+          <nav class="mt-5 rounded-2xl bg-slate-50 px-3 py-3">
+            <div class="text-[13px] font-semibold text-slate-900">Jump to</div>
+            <div class="mt-2 flex flex-wrap gap-1.5">
+              {jumpLinks.map((item) => (
+                <span
+                  class="rounded-full bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 ring-1 ring-slate-200"
+                >
+                  {item}
+                </span>
+              ))}
+            </div>
+          </nav>
+
+          <section class="mt-5 border-t border-slate-100 pt-5">
+            <h2 class="text-[1.35rem] font-semibold tracking-tight">Why it can be worth it</h2>
+            <p class="mt-2.5 text-[15px] leading-[1.6] text-slate-600">
+              This card delivers most of its value through the welcome bonus, flexible travel redemptions,
+              and the extra utility of Chase transfer partners. For many people, the first-year math is easy:
+              the bonus alone can outweigh the fee, and the card continues to hold value after that if you redeem points well.
+            </p>
+            <ul class="mt-3 space-y-1.5 text-[15px] leading-7 text-slate-700">
+              <li>• Strong first-year bonus value</li>
+              <li>• Useful transfer partners for travelers</li>
+              <li>• Better protections than many cash back cards</li>
+              <li>• Reasonable fee for a mid-tier travel card</li>
+            </ul>
+          </section>
+
+          <section class="mt-5 border-t border-slate-100 pt-5">
+            <h2 class="text-[1.35rem] font-semibold tracking-tight">When it is not worth it</h2>
+            <p class="mt-2.5 text-[15px] leading-[1.6] text-slate-600">
+              The annual fee is easier to justify if you actually redeem points for travel. If you prefer simple cash back,
+              do not travel often, or want premium lounge benefits, there may be better alternatives that fit your habits more cleanly.
+            </p>
+            <ul class="mt-3 space-y-1.5 text-[15px] leading-7 text-slate-700">
+              <li>• You rarely travel or redeem travel rewards</li>
+              <li>• You want premium lounge benefits</li>
+              <li>• You prefer flat-rate cash back cards</li>
+            </ul>
+          </section>
+
+          <section class="mt-5 border-t border-slate-100 pt-5">
+            <h2 class="text-[1.35rem] font-semibold tracking-tight">Simple value breakdown</h2>
+            <div class="mt-4 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100 bg-slate-50">
+              {valueRows.map(([label, value]) => (
+                <div class="flex items-center justify-between gap-4 px-4 py-3 text-sm">
+                  <span class="text-slate-600">{label}</span>
+                  <span class="font-semibold text-slate-900">{value}</span>
+                </div>
+              ))}
+            </div>
+            <p class="mt-4 text-[15px] leading-7 text-slate-600">
+              If you redeem through Chase travel partners or get strong first-year value from the bonus, the fee is usually manageable.
+              If you never optimize points, the case becomes weaker.
+            </p>
+          </section>
+
+          <section class="mt-5 border-t border-slate-100 pt-5">
+            <h2 class="text-[1.35rem] font-semibold tracking-tight">Who should get this card</h2>
+            <p class="mt-2.5 text-[15px] leading-[1.6] text-slate-600">
+              This card makes the most sense for someone who wants a strong mid-tier travel card without jumping into premium-fee territory.
+            </p>
+            <ul class="mt-3 space-y-1.5 text-[15px] leading-7 text-slate-700">
+              <li>• You travel one to three times per year</li>
+              <li>• You are willing to use Chase travel redemptions</li>
+              <li>• You want better travel value than a basic cash back card</li>
+            </ul>
+          </section>
+
+          <section class="mt-5 border-t border-slate-100 pt-5">
+            <h2 class="text-[1.35rem] font-semibold tracking-tight">Final verdict</h2>
+            <p class="mt-2.5 text-[15px] leading-[1.6] text-slate-600">
+              For many travelers, the Chase Sapphire Preferred annual fee is worth it because the first-year bonus,
+              transfer options, and travel protections can easily outweigh the cost. For someone who wants a simpler setup,
+              a no-annual-fee or flat-rate option may still be the better fit.
+            </p>
+          </section>
+
+          <section class="mt-7 border-t border-slate-100 pt-6">
+            <div class="flex items-center justify-between gap-3">
+              <h2 class="text-xl font-bold tracking-tight">Related cards</h2>
+              <span class="text-xs font-medium text-slate-500">{relatedCards.length} picks</span>
+            </div>
+            <div class="mt-4 space-y-3">
+              {relatedCards.map((card) => (
+                <article class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                  <div class="flex items-start justify-between gap-3">
+                    <div>
+                      <div class="text-sm font-semibold leading-snug text-slate-900">{card.name}</div>
+                      <div class="mt-1 text-xs text-slate-500">{card.tag}</div>
+                    </div>
+                    <div class="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
+                      {card.rating}
+                    </div>
+                  </div>
+                  <div class="mt-3 grid grid-cols-2 gap-2 text-xs text-slate-600">
+                    <div class="rounded-xl bg-white px-3 py-2 ring-1 ring-slate-200">{card.bonus}</div>
+                    <div class="rounded-xl bg-white px-3 py-2 ring-1 ring-slate-200">{card.fee}</div>
+                  </div>
+                  <div class="mt-3 flex gap-2">
+                    <a
+                      href="#"
+                      class="flex-1 rounded-xl bg-blue-600 px-3 py-2.5 text-center text-xs font-semibold text-white hover:bg-blue-700"
+                    >
+                      Compare
+                    </a>
+                    <a
+                      href="#"
+                      class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-center text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                    >
+                      Read review
+                    </a>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          <section class="mt-7 border-t border-slate-100 pt-6">
+            <div class="flex items-center justify-between gap-3">
+              <h2 class="text-xl font-bold tracking-tight">Related guides</h2>
+              <span class="text-xs font-medium text-slate-500">Read next</span>
+            </div>
+            <div class="mt-4 space-y-3">
+              {relatedGuides.map((guide) => (
+                <a
+                  href={guide.href}
+                  class="block rounded-2xl border border-slate-200 p-4 hover:border-slate-300 hover:bg-slate-50/50"
+                >
+                  <div class="text-base font-semibold leading-snug text-slate-900">{guide.title}</div>
+                  <p class="mt-2 text-sm leading-6 text-slate-600">{guide.description}</p>
+                  <div class="mt-3 text-sm font-medium text-blue-700">Read guide →</div>
+                </a>
+              ))}
+            </div>
+          </section>
+        </div>
+      </article>
+    </main>
+
+    <div class="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur">
+      <div class="mx-auto flex max-w-md items-center gap-3">
+        <div class="min-w-0 flex-1">
+          <div class="truncate text-sm font-semibold text-slate-900">{cardTitle}</div>
+          <div class="text-xs text-slate-500">{annualFee} annual fee</div>
+        </div>
+        <a
+          href={`/cards/${cardSlug}`}
+          class="rounded-2xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-blue-700"
+        >
+          Apply Now
+        </a>
+      </div>
+    </div>
+  </div>
+</div>

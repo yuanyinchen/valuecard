@@ -50,7 +50,7 @@ const quickFilterOptions = [
     "General Spending",
     "Hotels",
 ];
-const mobileQuickChips = ["Travel", "Dining", "Cash Back", "No Annual Fee", "Recommended"];
+const mobileQuickChips = ["Travel", "Dining", "Cash Back", "No Annual Fee"];
 const annualFeeOptions = [
     { value: "all", label: "Any annual fee" },
     { value: "0", label: "$0" },
@@ -60,12 +60,10 @@ const annualFeeOptions = [
     { value: "500-plus", label: "$500+" },
 ];
 const sortOptions = [
-    { value: "recommended", label: "Best value" },
-    { value: "expert-score", label: "Highest rewards" },
-    { value: "annual-fee-low", label: "Lowest annual fee" },
-    { value: "welcome-offer-high", label: "Highest welcome bonus" },
+    { value: "recommended", label: "Recommended" },
+    { value: "welcome-offer-high", label: "Welcome offer: high to low" },
     { value: "annual-fee-high", label: "Annual fee: high to low" },
-    { value: "welcome-offer-low", label: "Welcome offer: low to high" },
+    { value: "annual-fee-low", label: "Annual fee: low to high" },
 ];
 
 const compareHrefFor = (entry: any) => {
@@ -257,6 +255,13 @@ const rewardsTypeCounts = Object.fromEntries(
     title="Card Matrix"
     description="Browse and filter independent credit card reviews by bank, credit score requirement, and rewards type."
 >
+    <style is:global>
+        @media (min-width: 768px) {
+            #cards-mobile-list {
+                display: none !important;
+            }
+        }
+    </style>
     <div class="bg-slate-50 min-h-screen">
         <section class="max-w-7xl mx-auto px-4 md:px-6 py-6 md:py-10">
             <!-- Mobile: Quick chips + Results header -->
@@ -280,7 +285,7 @@ const rewardsTypeCounts = Object.fromEntries(
                         <span class="text-slate-400">·</span>
                         <span class="text-slate-500">Sort:</span>
                         <select id="mobile-sort-by" class="rounded border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-cyan-200 shrink-0">
-                            {sortOptions.slice(0, 4).map((option) => (
+                            {sortOptions.map((option) => (
                                 <option value={option.value}>{option.label}</option>
                             ))}
                         </select>
@@ -463,23 +468,6 @@ const rewardsTypeCounts = Object.fromEntries(
                                 ))}
                             </div>
                         </div>
-                        <div>
-                            <h3 class="text-sm font-semibold text-slate-900 mb-3">Annual Fee</h3>
-                            <div class="space-y-2.5">
-                                <label class="flex items-center gap-3 text-sm text-slate-700 cursor-pointer">
-                                    <input type="checkbox" name="mobile-annual-fee" value="0" class="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-200" />
-                                    <span>No annual fee</span>
-                                </label>
-                                <label class="flex items-center gap-3 text-sm text-slate-700 cursor-pointer">
-                                    <input type="checkbox" name="mobile-annual-fee" value="under-100" class="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-200" />
-                                    <span>Under $100</span>
-                                </label>
-                                <label class="flex items-center gap-3 text-sm text-slate-700 cursor-pointer">
-                                    <input type="checkbox" name="mobile-annual-fee" value="500-plus" class="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-200" />
-                                    <span>Premium ($400+)</span>
-                                </label>
-                            </div>
-                        </div>
                     </div>
                     <div class="absolute bottom-0 left-0 right-0 p-4 border-t border-slate-200 bg-white flex gap-3">
                         <button type="button" id="filter-drawer-reset" class="flex-1 py-3 rounded-lg border border-slate-300 text-sm font-semibold text-slate-700">Reset</button>
@@ -517,7 +505,7 @@ const rewardsTypeCounts = Object.fromEntries(
                     </div>
 
                     <div id="cards-results">
-                        <div id="cards-mobile-list" class="md:hidden">
+                        <div id="cards-mobile-list" class="md:!hidden">
                             <MobileCardList
                                 cards={cards.map((card) => ({
                                     slug: card.slug,
@@ -550,7 +538,7 @@ const rewardsTypeCounts = Object.fromEntries(
                                 }}
                             />
                         </div>
-                        <div id="cards-desktop-list" class="hidden md:block">
+                        <div id="cards-desktop-list" class="hidden md:!block">
                             <DesktopCardList
                                 cards={cards.map((card) => ({
                                     slug: card.slug,
@@ -676,7 +664,6 @@ const rewardsTypeCounts = Object.fromEntries(
             const container = useMobile ? mobileContainer : desktopContainer;
             return {
                 cards: Array.from(container?.querySelectorAll("[data-card-item]") ?? []),
-                cardsParent: container?.firstElementChild,
             };
         };
         const resultsCount = document.getElementById("results-count");
@@ -921,7 +908,7 @@ const rewardsTypeCounts = Object.fromEntries(
         };
 
         const applyFilters = () => {
-            const { cards: resultCards, cardsParent } = getResultCards();
+            const { cards: resultCards } = getResultCards();
             const searchTerm = searchInput.value.trim().toLowerCase();
             const selectedBanks = getCheckedValues("bank");
             const selectedScores = getCheckedValues("credit-score");
@@ -987,7 +974,11 @@ const rewardsTypeCounts = Object.fromEntries(
                 }
                 return Number(b.dataset.expertScore) - Number(a.dataset.expertScore);
             });
-            sortedCards.forEach((card) => cardsParent?.appendChild(card));
+            const orderMap = new Map(sortedCards.map((card, i) => [card, i]));
+            resultCards.forEach((card) => {
+                const ord = orderMap.has(card) ? orderMap.get(card) : 9999;
+                card.style.order = String(ord);
+            });
 
             resultsCount.textContent = String(visibleCount);
             if (mobileResultsCount) mobileResultsCount.textContent = String(visibleCount);
@@ -1017,6 +1008,7 @@ const rewardsTypeCounts = Object.fromEntries(
             });
             if (annualFeeFilter) annualFeeFilter.value = "all";
             if (sortBy) sortBy.value = "recommended";
+            if (mobileSortBy) mobileSortBy.value = "recommended";
             updateQuickFilterButtons();
             applyFilters();
         });

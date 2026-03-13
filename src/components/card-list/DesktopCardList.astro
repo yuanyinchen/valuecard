@@ -24,7 +24,7 @@ export interface Props {
 const { cards, cardHrefBase = "/cards", showCompare = false, getFilterData } = Astro.props;
 ---
 
-<div class="space-y-3">
+<div class="flex flex-col gap-3">
   {cards.map((card) => {
     const cardHref = `${cardHrefBase}/${card.slug}`;
     const fd = getFilterData ? getFilterData(card) : null;

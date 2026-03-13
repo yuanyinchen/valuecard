@@ -4,7 +4,7 @@ import Layout from "../layouts/Layout.astro";
 import SquareCardList from "../components/card-list/SquareCardList.astro";
 import { loadHomepageData } from "../lib/homepage";
 
-const { featuredCards, startingPoints, featuredGuides, trustPoints } =
+const { featuredCards, featuredGuides, trustPoints } =
 	await loadHomepageData();
 ---
 
@@ -22,7 +22,6 @@ const { featuredCards, startingPoints, featuredGuides, trustPoints } =
 			.home-featured { order: 2; }
 			.home-guides { order: 3; }
 			.home-trust { order: 4; }
-			.home-starting { order: 5; }
 			.home-hero-section {
 				padding-top: 12px;
 				padding-bottom: 10px;
@@ -60,13 +59,6 @@ const { featuredCards, startingPoints, featuredGuides, trustPoints } =
 			}
 			.home-trust .home-trust-compact li {
 				justify-content: flex-start;
-			}
-			.home-starting h2 {
-				font-size: 1.25rem;
-			}
-			.home-starting .home-starting-pill {
-				font-size: 12px;
-				padding: 6px 12px;
 			}
 		}
 		@media (min-width: 769px) {
@@ -386,35 +378,5 @@ const { featuredCards, startingPoints, featuredGuides, trustPoints } =
 			</div>
 		</section>
 
-		<section class="home-starting max-w-7xl mx-auto px-6 pb-10">
-			<h2 class="text-[30px] font-black tracking-tight text-slate-900 mb-5">
-				Popular categories
-			</h2>
-			<div class="flex flex-wrap gap-2">
-				{startingPoints.map((item, i) =>
-					item.href ? (
-						<a
-							href={item.href}
-							class:list={[
-								"home-starting-pill group inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors",
-								i === 0
-									? "border-cyan-200 bg-cyan-50/70 text-slate-800 hover:border-cyan-300 hover:bg-cyan-50 hover:text-slate-900"
-									: "border-slate-200 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900",
-							]}
-						>
-							{item.title}
-							<svg class:list={[
-								"h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5",
-								i === 0 ? "text-cyan-500 group-hover:text-cyan-600" : "text-slate-400 group-hover:text-slate-600",
-							]} fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
-						</a>
-					) : (
-						<span class="home-starting-pill inline-flex items-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-500">
-							{item.title}
-						</span>
-					),
-				)}
-			</div>
-		</section>
 	</div>
 </Layout>
