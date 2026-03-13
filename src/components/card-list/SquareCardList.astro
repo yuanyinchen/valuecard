@@ -68,14 +68,14 @@ const { cards, cardHrefBase = "/cards" } = Astro.props;
         <div class="flex items-center justify-between border-t border-slate-200 pt-3.5">
           <a
             href={cardHref}
-            class="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-slate-50 px-3.5 py-1.5 text-sm font-semibold text-slate-800 hover:border-slate-400 hover:bg-slate-100 transition-colors"
+            class="inline-flex w-[110px] items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-slate-50 py-2 text-sm font-semibold text-slate-800 hover:border-slate-400 hover:bg-slate-100 transition-colors"
           >
-            {card.cta ?? "View card details"}
-            <svg class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+            View review
+            <svg class="h-3.5 w-3.5 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
           </a>
           <a
             href={card.referralUrl}
-            class="inline-flex items-center justify-center rounded-md bg-cyan-500/85 px-3.5 py-1.25 text-sm font-medium text-white hover:bg-cyan-500/90 transition-colors"
+            class="inline-flex w-[110px] items-center justify-center rounded-md bg-cyan-500/85 py-2 text-sm font-semibold text-white hover:bg-cyan-500/90 transition-colors"
           >
             Apply
           </a>

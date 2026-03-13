@@ -3,11 +3,6 @@
  * Centralize here for easy batch updates and A/B testing.
  */
 
-export interface StartingPoint {
-  title: string;
-  href?: string;
-}
-
 export interface FeaturedGuide {
   title: string;
   description: string;
@@ -20,13 +15,6 @@ export interface TrustPoint {
   description: string;
   icon: "compare" | "edit" | "guide";
 }
-
-export const startingPoints: StartingPoint[] = [
-  { title: "Best Credit Cards for Travel", href: "/best-credit-cards/travel" },
-  { title: "Best Credit Cards for Dining" },
-  { title: "Best Credit Cards for Grocery" },
-  { title: "Best No Annual Fee Credit Cards" },
-];
 
 export const featuredGuides: FeaturedGuide[] = [
   {

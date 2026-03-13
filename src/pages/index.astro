@@ -283,17 +283,17 @@ const { featuredCards, featuredGuides, trustPoints } =
 								</li>
 							))}
 						</ul>
-						<div class="flex items-center justify-between border-t border-slate-200 pt-3.5">
+						<div class="flex items-center justify-between gap-3 border-t border-slate-200 pt-3.5">
 							<a
 								href={`/cards/${slug}`}
-								class="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-slate-50 px-3.5 py-1.5 text-sm font-semibold text-slate-800 hover:border-slate-400 hover:bg-slate-100 transition-colors"
+								class="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1 text-sm font-semibold text-slate-800 hover:border-slate-400 hover:bg-slate-100 transition-colors shrink-0"
 							>
-								{cta}
+								View review
 								<svg class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
 							</a>
 							<a
 								href={referralUrl}
-								class="inline-flex items-center justify-center rounded-md bg-cyan-500/85 px-3.5 py-1.25 text-sm font-medium text-white hover:bg-cyan-500/90 transition-colors"
+								class="inline-flex flex-1 justify-center items-center rounded-md bg-cyan-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-cyan-600 transition-colors"
 							>
 								Apply
 							</a>

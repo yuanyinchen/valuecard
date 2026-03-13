@@ -9,13 +9,6 @@ chase-sapphire-preferred:
     - chase-sapphire-reserve
     - chase-freedom-unlimited
     - amex-gold
-  related_guides:
-    - label: How much Ultimate Rewards points are worth
-      href: /guides/points-rewards?program=ultimate-rewards
-    - label: Best Chase transfer partners
-      href: /guides/points-rewards?program=ultimate-rewards
-    - label: Portal vs transfer partner redemptions
-      href: /guides/points-rewards?program=ultimate-rewards
 
 chase-sapphire-reserve:
   title: Chase Sapphire Reserve
@@ -24,8 +17,3 @@ chase-sapphire-reserve:
     - chase-sapphire-preferred
     - chase-freedom-unlimited
     - amex-platinum
-  related_guides:
-    - label: Ultimate Rewards points value guide
-      href: /guides/points-rewards?program=ultimate-rewards
-    - label: Best Chase transfer partners
-      href: /guides/points-rewards?program=ultimate-rewards

@@ -19,11 +19,18 @@ export async function getStaticPaths() {
 
 const { cardSlug } = Astro.props;
 const cards = await getCollection("cards");
+const guides = await getCollection("guides");
 const getCardSlug = (card: any) =>
   card.id.split("/").pop()?.replace(/\.md$/, "") ?? card.slug;
 const cardEntry = cards.find((c) => getCardSlug(c) === cardSlug);
 
-const hub = getCardHubData(cardSlug, cardEntry?.data?.title, cardEntry?.data?.comparable_cards);
+const guidesForCard = guides.filter((g) => g.data.card_slug === cardSlug);
+const hub = getCardHubData(
+  cardSlug,
+  cardEntry?.data?.title,
+  cardEntry?.data?.comparable_cards,
+  guidesForCard.map((g) => ({ id: g.id, data: g.data }))
+);
 
 const cardTitle = hub.title;
 const issuer = cardEntry?.data?.issuer ?? "—";

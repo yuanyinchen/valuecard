@@ -6,12 +6,11 @@
 import { getCollection } from "astro:content";
 import { slugFromEntry } from "../data/card-list-utils";
 import {
-  startingPoints,
   featuredGuides,
   trustPoints,
 } from "../data/homepage-config";
 
-export type { StartingPoint, FeaturedGuide, TrustPoint } from "../data/homepage-config";
+export type { FeaturedGuide, TrustPoint } from "../data/homepage-config";
 
 const formatAnnualFeeShort = (fee?: number): string => {
   if (fee == null) return "Fee not listed";
@@ -72,7 +71,6 @@ export async function loadHomepageData(): Promise<HomepageData> {
 
   return {
     featuredCards,
-    startingPoints,
     featuredGuides,
     trustPoints,
   };

@@ -1,4 +1,4 @@
-# Issuer hub config: why_choose_bullets, points_program_info, comparisons, featured_guides, best_cards
+# Issuer hub config: why_choose_bullets, comparisons, featured_guides, best_cards
 # Merged with GUIDES_DIRECTORY_ISSUERS for card/guide data.
 
 chase:
@@ -8,10 +8,6 @@ chase:
     - "5/24 rule makes application order matter—apply for Chase cards first"
     - "Flexible redemption: portal, cash back, or transfer to partners"
     - "Freedom + Sapphire combo lets you pool points and maximize earning"
-  points_program_info:
-    name: "Ultimate Rewards"
-    description: "Chase points transfer to 14+ airline and hotel partners. Hyatt often delivers 2¢+ per point."
-    href: "/guides/points-rewards?program=ultimate-rewards"
   comparisons:
     - title: "Sapphire Preferred vs Sapphire Reserve"
       href: "/cards/compare/chase-sapphire-preferred-vs-chase-sapphire-reserve"

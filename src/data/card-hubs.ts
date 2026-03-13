@@ -18,7 +18,6 @@ export interface CardHubOverride {
   title?: string;
   description?: string;
   related_cards?: string[];
-  related_guides?: { label: string; href: string }[];
 }
 
 let overridesCache: Record<string, CardHubOverride> | null = null;
@@ -43,6 +42,91 @@ function getGuidesByCardSlug(cardSlug: string): DirectoryGuide[] {
   return [];
 }
 
+/** Guide entry from content collection (for real guide data) */
+export interface CollectionGuideEntry {
+  id: string;
+  data: { title: string; description?: string; card_slug: string; category?: string };
+}
+
+function buildHubFromCollectionGuides(
+  cardSlug: string,
+  entries: CollectionGuideEntry[],
+  overrides: CardHubOverride,
+  cardTitleFromCollection?: string,
+  comparableCards?: string[]
+): CardHubData {
+  const categoryOrder = ["Overview", "Benefits", "Rewards", "Strategy", "Comparisons", "annual-fee"];
+  const byCategory = new Map<string, CollectionGuideEntry[]>();
+  for (const e of entries) {
+    const cat = e.data.category ?? "Overview";
+    const list = byCategory.get(cat) ?? [];
+    list.push(e);
+    byCategory.set(cat, list);
+  }
+
+  const sections: CardHubSection[] = [];
+  const seenCats = new Set<string>();
+  for (const cat of categoryOrder) {
+    const list = byCategory.get(cat) ?? [];
+    if (list.length === 0) continue;
+    seenCats.add(cat);
+    const guideSlug = (id: string) => {
+      const parts = id.split("/");
+      return (parts[1] ?? parts[0] ?? "").replace(/\.md$/, "");
+    };
+    sections.push({
+      title: cat,
+      desc: CATEGORY_DESCRIPTIONS[cat] ?? "",
+      guides: list.map((e) => ({
+        title: e.data.title,
+        href: `/cards/${cardSlug}/${guideSlug(e.id)}`,
+        summary: e.data.description,
+      })),
+    });
+  }
+  for (const [cat, list] of byCategory) {
+    if (seenCats.has(cat)) continue;
+    const guideSlug = (id: string) => {
+      const parts = id.split("/");
+      return (parts[1] ?? parts[0] ?? "").replace(/\.md$/, "");
+    };
+    sections.push({
+      title: cat,
+      desc: CATEGORY_DESCRIPTIONS[cat] ?? "",
+      guides: list.map((e) => ({
+        title: e.data.title,
+        href: `/cards/${cardSlug}/${guideSlug(e.id)}`,
+        summary: e.data.description,
+      })),
+    });
+  }
+
+  const featuredGuides: CardHubFeaturedGuide[] = entries.slice(0, 3).map((e) => {
+    const parts = e.id.split("/");
+    const slug = (parts[1] ?? parts[0] ?? "").replace(/\.md$/, "");
+    return {
+      title: e.data.title,
+      summary: e.data.description ?? "",
+      href: `/cards/${cardSlug}/${slug}`,
+    };
+  });
+
+  const totalGuides = entries.length;
+  const title = overrides.title ?? cardTitleFromCollection ?? cardSlug.replace(/-/g, " ");
+  const description =
+    overrides.description ??
+    `A structured guide hub for understanding the ${title}, including benefits, points value, annual fee decisions, and comparisons.`;
+
+  return {
+    title,
+    description,
+    sections,
+    featuredGuides,
+    totalGuides,
+    relatedCardSlugs: overrides.related_cards ?? comparableCards ?? [],
+  };
+}
+
 export interface CardHubSection {
   title: string;
   desc: string;
@@ -52,9 +136,7 @@ export interface CardHubSection {
 export interface CardHubFeaturedGuide {
   title: string;
   summary: string;
-  tag: string;
   href: string;
-  featured?: boolean;
 }
 
 export interface CardHubData {
@@ -62,25 +144,29 @@ export interface CardHubData {
   description: string;
   sections: CardHubSection[];
   featuredGuides: CardHubFeaturedGuide[];
-  heroTags: string[];
   totalGuides: number;
-  relatedGuides: { label: string; href: string }[];
   relatedCardSlugs: string[];
 }
-
-const DEFAULT_RELATED_GUIDES = [
-  { label: "How much Ultimate Rewards points are worth", href: "/guides/points-rewards?program=ultimate-rewards" },
-  { label: "Best Chase transfer partners", href: "/guides/points-rewards?program=ultimate-rewards" },
-  { label: "When to downgrade a Sapphire card", href: "/guides/application-approval" },
-];
 
 export function getCardHubData(
   cardSlug: string,
   cardTitleFromCollection?: string,
-  comparableCards?: string[]
+  comparableCards?: string[],
+  guidesFromCollection?: CollectionGuideEntry[]
 ): CardHubData {
-  const guides = getGuidesByCardSlug(cardSlug);
   const overrides = loadOverrides()[cardSlug] ?? {};
+
+  if (guidesFromCollection !== undefined) {
+    return buildHubFromCollectionGuides(
+      cardSlug,
+      guidesFromCollection,
+      overrides,
+      cardTitleFromCollection,
+      comparableCards
+    );
+  }
+
+  const guides = getGuidesByCardSlug(cardSlug);
 
   // Group guides by category
   const byCategory = new Map<string, DirectoryGuide[]>();
@@ -111,23 +197,15 @@ export function getCardHubData(
     .map((g) => ({
       title: g.title,
       summary: g.summary ?? "",
-      tag: g.category,
       href: g.href,
-      featured: false,
     }));
 
-  const heroTags = sections.map((s) => s.title);
   const totalGuides = sections.reduce((sum, s) => sum + s.guides.length, 0);
 
   const title = overrides.title ?? cardTitleFromCollection ?? cardSlug.replace(/-/g, " ");
   const description =
     overrides.description ??
     `A structured guide hub for understanding the ${title}, including benefits, points value, annual fee decisions, and comparisons.`;
-
-  const relatedGuides =
-    overrides.related_guides && overrides.related_guides.length > 0
-      ? overrides.related_guides
-      : DEFAULT_RELATED_GUIDES;
 
   const relatedCardSlugs = overrides.related_cards ?? comparableCards ?? [];
 
@@ -136,9 +214,7 @@ export function getCardHubData(
     description,
     sections,
     featuredGuides,
-    heroTags,
     totalGuides,
-    relatedGuides,
     relatedCardSlugs,
   };
 }

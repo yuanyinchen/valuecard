@@ -1,5 +1,6 @@
 ---
 import { Image } from "astro:assets";
+import { starRatingFromExpertScore } from "../../data/card-list-utils";
 
 interface Props {
     entry: any;
@@ -21,7 +22,8 @@ const { entry, cardId, annualFee, introOffer, offerValue, rewardsRate, ftf, regu
 const d = entry.data;
 const applicationStatus = d.application_status ?? "Open";
 const issuer = d.issuer ?? cardId.split("-")[0];
-const stars = Math.min(5, Math.round((expertScore / 100) * 5 * 2) / 2);
+const stars = starRatingFromExpertScore(expertScore);
+const expertDisplay = expertScore >= 10 ? (expertScore / 10).toFixed(1) : expertScore.toFixed(1);
 const earn = d.rewards?.earn ?? [];
 
 // Reward chips: unique multipliers > 1, sorted descending (e.g. 5x, 3x, 2x)
@@ -108,11 +110,11 @@ const rewardChipsDisplay = rewardChips.length > 0 ? rewardChips : [rewardsRate.s
                             <span class="text-[10px] font-medium">Verified · {verifiedAt}</span>
                         </div>
                     </div>
-                    <!-- Row 2: stars + 92/100 -->
+                    <!-- Row 2: stars + 9.2/10 -->
                     <div class="flex items-center gap-2 mt-1">
                         <span class="flex items-center gap-0.5 text-amber-400" aria-hidden="true">
                             {[1,2,3,4,5].map((i) => {
-                                const isFull = i < stars;
+                                const isFull = stars >= i;
                                 const isHalf = i === Math.ceil(stars) && stars % 1 !== 0;
                                 return isFull ? (
                                     <span class="text-sm">★</span>
@@ -126,7 +128,7 @@ const rewardChipsDisplay = rewardChips.length > 0 ? rewardChips : [rewardsRate.s
                                 );
                             })}
                         </span>
-                        <span class="text-sm font-bold text-[#101828] tabular-nums">{expertScore}/100</span>
+                        <span class="text-sm font-bold text-[#101828] tabular-nums">{expertDisplay}/10</span>
                     </div>
                 </div>
                 <a href={applyUrl} target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 bg-cyan-500 hover:bg-cyan-600 text-white min-w-[160px] px-8 py-3 text-sm font-bold transition-colors rounded-lg shrink-0 self-center">

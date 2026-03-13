@@ -18,7 +18,7 @@ comparable_cards:
 quick_verdict: "Premium travel perks"
 
 fees:
-  annual_fee: 550
+  annual_fee: 795
   foreign_txn_fee: 0
 apr:
   purchase_intro:
@@ -48,18 +48,28 @@ rewards:
         period: null
       notes: "Chase Travel, including The Edit"
     - multiplier: 4
-      category: "travel"
+      category: "hotel"
+      channel: "book direct"
       exclusions: []  
       cap:
         amount: null
         period: null
-      notes: "Flights and hotels booked direct"
+      notes: "hotels booked direct with the hotel"
+    - multiplier: 4
+      category: "flight"
+      channel: "book direct"
+      exclusions: []  
+      cap:
+        amount: null
+        period: null
+      notes: "flights booked direct with the airline "
     - multiplier: 3
       category: "dining"
       exclusions: []
       cap:
         amount: null
         period: null
+      notes: "including takeout and eligible delivery services"
     - multiplier: 1
       category: "other"
       exclusions: []

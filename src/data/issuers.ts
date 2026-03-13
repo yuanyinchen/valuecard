@@ -18,11 +18,6 @@ export interface BestCardEntry {
 export interface IssuerConfigOverride {
   description?: string;
   why_choose_bullets?: string[];
-  points_program_info?: {
-    name: string;
-    description: string;
-    href: string;
-  };
   comparisons?: { title: string; href: string }[];
   featured_guides?: { title: string; summary: string; href: string }[];
   best_cards?: (string | BestCardEntry)[];
@@ -49,11 +44,6 @@ export interface IssuerHubData {
   logoPath?: string;
   description: string;
   whyChooseBullets: string[];
-  pointsProgramInfo: {
-    name: string;
-    description: string;
-    href: string;
-  } | null;
   comparisons: { title: string; href: string }[];
   featuredGuides: { title: string; summary: string; href: string }[];
   bestCardSlugs: string[];
@@ -84,8 +74,6 @@ export function getIssuerHubData(slug: string): IssuerHubData | null {
   const whyChooseBullets =
     overrides.why_choose_bullets ?? DEFAULT_WHY_CHOOSE[slug] ?? [];
 
-  const pointsProgramInfo = overrides.points_program_info ?? null;
-
   const comparisons = overrides.comparisons ?? [];
 
   const featuredGuides = overrides.featured_guides ?? [];
@@ -112,7 +100,6 @@ export function getIssuerHubData(slug: string): IssuerHubData | null {
     logoPath: issuer.logoPath,
     description,
     whyChooseBullets,
-    pointsProgramInfo,
     comparisons,
     featuredGuides,
     bestCardSlugs,

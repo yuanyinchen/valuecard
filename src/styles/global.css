@@ -21,7 +21,7 @@
 
 @layer base {
     html {
-        overflow-x: hidden;
+        overflow-x: clip;
         width: 100%;
     }
     body {
@@ -29,7 +29,7 @@
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
         @apply text-slate-800 bg-slate-50 min-h-screen flex flex-col;
-        overflow-x: hidden;
+        overflow-x: clip;
         width: 100%;
         max-width: 100%;
     }
