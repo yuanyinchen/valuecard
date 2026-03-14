@@ -19,7 +19,7 @@ export async function getStaticPaths() {
 }
 
 const { entry } = Astro.props;
-const { title, description, key_takeaways, card_slug, category, issuer, updated_at } = entry.data;
+const { title, description, card_slug, category, issuer, updated_at } = entry.data;
 
 const { Content, headings } = await entry.render();
 const jumpLinks = (headings ?? [])
@@ -95,68 +95,6 @@ const welcomeOfferStr = cardData?.welcome_offer?.bonus
 ---
 
 <Layout title={`${title} | ValueCard.AI`} description={description ?? title}>
-  <style is:global>
-    .guide-prose { color: #334155; font-size: 16px; line-height: 1.8; }
-    .guide-prose > * + * { margin-top: 1.25rem; }
-    .guide-prose h2, .guide-prose h3, .guide-prose h4 {
-      color: #0f172a; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2;
-      margin-top: 2.5rem; margin-bottom: 0.9rem;
-    }
-    .guide-prose h2 { font-size: 1.65rem; }
-    .guide-prose h3 { font-size: 1.3rem; }
-    .guide-prose h4 { font-size: 1.05rem; }
-    .guide-prose p { margin: 0; }
-    .guide-prose strong { color: #0f172a; font-weight: 700; }
-    .guide-prose a { color: #0891b2; text-decoration: none; font-weight: 600; }
-    .guide-prose a:hover { text-decoration: underline; text-underline-offset: 3px; }
-    .guide-prose ul, .guide-prose ol { margin: 1rem 0 1.25rem; padding-left: 1.4rem; }
-    .guide-prose li { margin: 0.5rem 0; padding-left: 0.2rem; }
-    .guide-prose li::marker { color: #06b6d4; font-weight: 700; }
-    .guide-prose hr { margin: 2rem 0; border: 0; border-top: 1px solid #e2e8f0; }
-    .guide-prose blockquote {
-      margin: 1.5rem 0; border-left: 4px solid #22d3ee; background: #f8fafc; color: #334155;
-      padding: 1rem 1.1rem; border-radius: 0 14px 14px 0;
-    }
-    .guide-prose code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
-      padding: 0.14rem 0.38rem; font-size: 0.9em; color: #0f172a;
-    }
-    .guide-table-wrap { overflow-x: auto; margin: 1.5rem 0; -webkit-overflow-scrolling: touch; }
-    .guide-table-wrap table { min-width: 640px; margin: 0; }
-    .guide-prose table {
-      width: 100%; border-collapse: collapse; border: 1px solid #e2e8f0; border-radius: 14px;
-      overflow: hidden; background: #ffffff; font-size: 15px;
-    }
-    .guide-prose thead { background: #f8fafc; }
-    .guide-prose th, .guide-prose td {
-      padding: 0.9rem 1rem; text-align: left; vertical-align: top;
-      border-bottom: 1px solid #e2e8f0;
-    }
-    .guide-prose th { color: #0f172a; font-weight: 700; }
-    .guide-prose tbody tr:nth-child(even) { background: #fcfdff; }
-    .guide-prose tbody tr:last-child td { border-bottom: 0; }
-    .guide-note, .guide-tip, .guide-warning, .guide-bottom-line {
-      margin: 1.5rem 0; border-radius: 16px; padding: 1rem 1.1rem; border: 1px solid #e2e8f0;
-    }
-    .guide-note { background: #f8fafc; border-color: #e2e8f0; }
-    .guide-tip { background: #f0fdf4; border-color: #bbf7d0; }
-    .guide-warning { background: #fff7ed; border-color: #fed7aa; }
-    .guide-bottom-line { background: #eff6ff; border-color: #bfdbfe; }
-    .guide-callout-title {
-      display: block; margin-bottom: 0.35rem; font-size: 0.78rem; font-weight: 700;
-      letter-spacing: 0.12em; text-transform: uppercase; color: #475569;
-    }
-    @media (max-width: 767px) {
-      .guide-mobile-prose { font-size: 14px; line-height: 1.7; }
-      .guide-mobile-prose h2 { font-size: 1.2rem; margin-top: 2rem; }
-      .guide-mobile-prose h3 { font-size: 1.05rem; }
-      .guide-mobile-prose h4 { font-size: 0.9rem; }
-      .guide-mobile-prose ul, .guide-mobile-prose ol { margin: 0.75rem 0 1rem; padding-left: 1.2rem; }
-      .guide-mobile-prose table { font-size: 13px; }
-    }
-  </style>
-
   <div class="min-h-0 bg-slate-50 text-slate-900 md:min-h-screen">
     <!-- Mobile layout (wireframe) - visible below md -->
     <div class="md:hidden">
@@ -185,11 +123,6 @@ const welcomeOfferStr = cardData?.welcome_offer?.bonus
                   <p class="mt-2.5 text-[15px] leading-[1.6] text-slate-800">
                     {description}
                   </p>
-                  {key_takeaways && key_takeaways.length > 0 && (
-                    <div class="mt-3 text-sm font-medium text-slate-700">
-                      {key_takeaways[0]}
-                    </div>
-                  )}
                 </div>
               )}
 
@@ -428,23 +361,6 @@ const welcomeOfferStr = cardData?.welcome_offer?.bonus
                     </a>
                   </div>
                 </div>
-              </div>
-            )}
-
-            <!-- Key takeaways -->
-            {key_takeaways && key_takeaways.length > 0 && (
-              <div class="mt-8 rounded-[20px] border border-slate-200 bg-white p-6">
-                <div class="text-[12px] font-semibold uppercase tracking-[0.18em] text-slate-500">
-                  Key takeaways
-                </div>
-                <ul class="mt-4 space-y-3 text-base leading-7 text-slate-700">
-                  {key_takeaways.map((item) => (
-                    <li class="flex items-start gap-3">
-                      <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-500" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
               </div>
             )}
 

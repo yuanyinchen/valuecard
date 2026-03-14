@@ -27,7 +27,7 @@ featured_card_guides:
     href: /cards/chase-freedom-unlimited
   - title: Is Sapphire Reserve worth the annual fee?
     summary: A direct look at whether the premium fee is justified once you account for credits and travel habits.
-    href: /cards/chase-sapphire-reserve/annual-fee-worth-it
+    href: /cards/chase-sapphire-reserve/Is-Chase-Sapphire-Reserve-Card-worth-its-795-annual-fee
   - title: Amex Gold annual fee value
     summary: A decision-focused guide to whether the Gold card's credits and rewards justify the fee.
     href: /guides/cards/amex-gold

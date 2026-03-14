@@ -9,7 +9,7 @@ interface Props {
 }
 
 const { entry, cardId, cardTitle, Content } = Astro.props;
-const { title, description, key_takeaways, updated_at } = entry.data;
+const { title, description, updated_at } = entry.data;
 
 const formattedDate = updated_at
   ? (() => {
@@ -51,22 +51,6 @@ for (const issuerData of GUIDES_DIRECTORY_ISSUERS) {
     <p class="mt-4 text-lg leading-7 text-slate-600">
       {description}
     </p>
-  )}
-
-  {key_takeaways && key_takeaways.length > 0 && (
-    <div class="mt-8 rounded-xl border border-slate-200 bg-white p-6">
-      <h2 class="text-sm font-semibold uppercase tracking-[0.12em] text-slate-500">
-        Key takeaways
-      </h2>
-      <ul class="mt-4 space-y-2">
-        {key_takeaways.map((item) => (
-          <li class="flex items-start gap-3 text-slate-700">
-            <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500" />
-            <span>{item}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
   )}
 
   <article

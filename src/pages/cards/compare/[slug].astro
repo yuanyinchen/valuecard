@@ -82,7 +82,7 @@ function fmtPointsValue(pv: { typical_cpp?: { min?: number; max?: number } } | u
     if (t?.max != null) return `≤${t.max}¢`;
     return "1–1.5¢";
 }
-function expertScore(d: any) { const s = d.expert_score; return s != null ? (s / 10).toFixed(1) : "8.0"; }
+function expertScore(d: any) { const s = d.expert_score; return s != null ? (s >= 10 ? (s / 10).toFixed(1) : s.toFixed(1)) : "8.0"; }
 function cardTitleLines(title: string) {
     const parts = title.trim().split(/\s+/);
     if (parts.length <= 1) return { line1: title.toUpperCase(), line2: "" };
@@ -90,6 +90,16 @@ function cardTitleLines(title: string) {
     return { line1: parts.join(" ").toUpperCase(), line2 };
 }
 function starRating(scoreStr: string) { const n = parseFloat(scoreStr); return Number.isFinite(n) ? Math.round((n / 2) * 10) / 10 : 4; }
+function starHtml(stars: number) {
+  const full = Math.floor(stars);
+  const rem = stars - full;
+  return [1,2,3,4,5].map((i) => {
+    if (i <= full) return '<span class="text-amber-500">★</span>';
+    if (i === full + 1 && rem >= 0.75) return '<span class="text-amber-500">★</span>';
+    if (i === full + 1 && rem >= 0.25) return '<span class="inline-block" style="background:linear-gradient(90deg,#f59e0b 50%,#cbd5e1 50%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;">★</span>';
+    return '<span class="text-slate-300">☆</span>';
+  }).join('');
+}
 
 const applyUrlA = dA.referral_url ?? `/cards/${slugA}`;
 const applyUrlB = dB.referral_url ?? `/cards/${slugB}`;
@@ -441,8 +451,8 @@ const exampleWinner = valueA > valueB ? titleA : valueB > valueA ? titleB : null
                     <p class="text-xs text-slate-600 mt-2">{titleA} | {networkA} | {fmtFee(dA.fees)}</p>
                     <a href={applyUrlA} target={applyUrlA.startsWith("http") ? "_blank" : undefined} rel={applyUrlA.startsWith("http") ? "noopener noreferrer" : undefined} class="mt-3 inline-block w-full text-center py-2.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold text-sm uppercase tracking-wide transition-colors">Apply now</a>
                     <div class="mt-2 flex items-center gap-1.5">
-                        <span class="text-slate-400 text-sm">{[1,2,3,4,5].map((i) => (i <= Math.floor(starsA) ? "★" : "☆")).join("")}</span>
-                        <span class="text-sm font-semibold text-slate-700">{expertScore(dA)}</span>
+                        <span class="inline-flex text-sm" aria-label={`${Math.round(starsA * 10) / 10} out of 5 stars`} set:html={starHtml(starsA)}></span>
+                        <span class="text-sm font-semibold text-slate-700">{expertScore(dA)}/10</span>
                     </div>
                 </div>
                 <div class="flex-shrink-0 flex items-center justify-center px-1"><span class="bg-slate-800 text-white text-sm font-bold w-12 h-12 rounded-lg flex items-center justify-center">VS</span></div>
@@ -453,8 +463,8 @@ const exampleWinner = valueA > valueB ? titleA : valueB > valueA ? titleB : null
                     <p class="text-xs text-slate-600 mt-2">{titleB} | {networkB} | {fmtFee(dB.fees)}</p>
                     <a href={applyUrlB} target={applyUrlB.startsWith("http") ? "_blank" : undefined} rel={applyUrlB.startsWith("http") ? "noopener noreferrer" : undefined} class="mt-3 inline-block w-full text-center py-2.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold text-sm uppercase tracking-wide transition-colors">Apply now</a>
                     <div class="mt-2 flex items-center gap-1.5">
-                        <span class="text-slate-400 text-sm">{[1,2,3,4,5].map((i) => (i <= Math.floor(starsB) ? "★" : "☆")).join("")}</span>
-                        <span class="text-sm font-semibold text-slate-700">{expertScore(dB)}</span>
+                        <span class="inline-flex text-sm" aria-label={`${Math.round(starsB * 10) / 10} out of 5 stars`} set:html={starHtml(starsB)}></span>
+                        <span class="text-sm font-semibold text-slate-700">{expertScore(dB)}/10</span>
                     </div>
                 </div>
             </div>

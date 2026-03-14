@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url';
 
 import tailwindcss from '@tailwindcss/vite';
 import yaml from '@modyfi/vite-plugin-yaml';
+import remarkGithubBlockquoteAdmonitions from 'remark-github-beta-blockquote-admonitions';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -26,6 +27,19 @@ function watchContentReload() {
 
 // https://astro.build/config
 export default defineConfig({
+  markdown: {
+    remarkPlugins: [
+      [
+        remarkGithubBlockquoteAdmonitions,
+        {
+          classNameMaps: {
+            block: (title) => ['admonition', `admonition-${String(title).toLowerCase()}`],
+            title: 'admonition-title',
+          },
+        },
+      ],
+    ],
+  },
   vite: {
     plugins: [yaml(), tailwindcss(), watchContentReload()]
   },
