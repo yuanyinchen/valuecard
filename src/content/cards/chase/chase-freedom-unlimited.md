@@ -70,15 +70,15 @@ rewards:
         amount: null
         period: null
 perks:
-  credits:
-    - type: "hotel_credit"
-      amount: 50
-      period: "year"
-      notes: "stays by Chase Travel"
-  protections:
-    - "Primary rental car insurance"
-    - "Trip delay insurance"
-    - "Purchase protection"
+  - category: "Travel credits"
+    items:
+      - title: "$50 hotel credit"
+        notes: "stays by Chase Travel"
+  - category: "Protection & insurance"
+    items:
+      - title: "Primary rental car insurance"
+      - title: "Trip delay insurance"
+      - title: "Purchase protection"
 points_value:
   currency: "points"
   typical_cpp:

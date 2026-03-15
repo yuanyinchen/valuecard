@@ -11,16 +11,16 @@ function toTitleCase(s: string): string {
 }
 ---
 
-<section id="related-guides" class="bg-white border border-slate-200 rounded-[28px] md:rounded-lg overflow-hidden shadow-sm md:shadow-none scroll-mt-24">
-    <div class="border-b border-slate-200 px-4 py-4 md:px-6 flex flex-col md:flex-row md:items-start md:justify-between gap-2">
+<section id="related-guides" class="bg-white border border-slate-200 rounded-[28px] md:rounded-none md:border-0 md:bg-transparent overflow-hidden shadow-sm md:shadow-none scroll-mt-24 md:pt-6 md:pb-6">
+    <div class="border-b border-slate-200 px-4 py-4 md:border-0 md:px-0 md:pb-6 flex flex-col md:flex-row md:items-start md:justify-between gap-2">
         <div>
-            <h2 class="text-[24px] md:text-[16px] font-bold tracking-tight text-slate-950 leading-tight">Related Guides</h2>
+            <h2 class="text-[24px] md:text-[22px] font-bold tracking-tight text-slate-950 leading-tight">Related Guides</h2>
             <p class="mt-1 text-[13px] leading-6 text-slate-500">Deep-dive guides about points, transfer partners, and strategy.</p>
         </div>
         <a href={`/cards/${cardId}/guides`} class="hidden md:inline text-sm font-semibold text-cyan-600 hover:underline shrink-0">View all guides →</a>
     </div>
     {list.length > 0 ? (
-        <div class="p-4 md:px-6 md:pt-4 md:pb-6">
+        <div class="p-4 md:p-0">
             <ul role="list" class="space-y-2.5 md:guide-list">
                 {list.map((article) => {
                     const parts = article.id.split("/");
@@ -29,7 +29,7 @@ function toTitleCase(s: string): string {
                     const href = `/cards/${guideCardSlug}/${guideSlug}`;
                     return (
                         <li>
-                            <a href={href} class="block rounded-2xl border border-slate-200 px-3.5 py-3.5 transition hover:bg-slate-50 md:guide-item md:rounded-lg md:border-0 md:px-3 md:-mx-3 md:py-5 group">
+                            <a href={href} class="block rounded-2xl border border-slate-200 px-3.5 py-3.5 transition hover:bg-slate-50 md:guide-item md:rounded-none md:border-0 md:px-0 md:py-5 group">
                                 <div class="text-[16px] font-bold leading-6 text-slate-950 md:guide-item-title">{toTitleCase(article.data.title)}</div>
                                 {article.data.description && (
                                     <p class="mt-1.5 text-[12px] leading-5 text-slate-600 md:guide-item-desc">{article.data.description}</p>
@@ -56,6 +56,12 @@ function toTitleCase(s: string): string {
 }
 .guide-list li:last-child .guide-item {
   border-bottom: none;
+}
+@media (min-width: 768px) {
+  .guide-item,
+  .guide-list li:last-child .guide-item {
+    border-bottom: none;
+  }
 }
 .guide-item:hover {
   background: #fafbfc;

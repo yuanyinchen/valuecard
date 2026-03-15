@@ -21,16 +21,16 @@ const items = slugs
     }));
 ---
 
-<section id="comparable-cards" class="bg-white border border-slate-200 rounded-[28px] md:rounded-lg overflow-hidden shadow-sm md:shadow-none scroll-mt-24">
-    <div class="border-b border-slate-200 px-4 py-4 md:px-6">
-        <h2 class="text-[24px] md:text-[16px] font-bold tracking-tight text-slate-950 leading-tight">Comparable Cards</h2>
+<section id="comparable-cards" class="bg-white border border-slate-200 rounded-[28px] md:rounded-none md:border-0 md:bg-transparent overflow-hidden shadow-sm md:shadow-none scroll-mt-24 md:pt-6 md:pb-6">
+    <div class="border-b border-slate-200 px-4 py-4 md:border-0 md:px-0 md:pb-6">
+        <h2 class="text-[24px] md:text-[22px] font-bold tracking-tight text-slate-950 leading-tight">Comparable Cards</h2>
         <p class="compare-subtitle mt-1 text-[13px] leading-6 text-slate-500">{subtitle}</p>
     </div>
-    <div class="p-4 md:px-6 md:pt-5 md:pb-6">
+    <div class="p-4 md:p-0">
         {items.length > 0 ? (
             <ul role="list" class="space-y-2.5 md:space-y-0 md:compare-list">
                 {items.map(({ slug, title, hint }) => (
-                    <li class="flex items-start justify-between gap-3 rounded-2xl border border-slate-200 px-3.5 py-3 md:compare-item md:rounded-lg md:border-0 md:px-3 md:-mx-3 md:items-center transition-colors">
+                    <li class="flex items-start justify-between gap-3 rounded-2xl border border-slate-200 px-3.5 py-3 md:compare-item md:rounded-none md:border-0 md:px-0 md:py-4 md:items-center transition-colors">
                         <div class="min-w-0 flex-1">
                             <div class="compare-item-title text-[15px] md:text-base font-semibold text-slate-950">{title}</div>
                             {hint && <p class="compare-item-hint mt-1 text-[12px] leading-5 text-slate-600">{hint}</p>}
@@ -57,6 +57,12 @@ const items = slugs
 }
 .compare-item:last-child {
   border-bottom: none;
+}
+@media (min-width: 768px) {
+  .compare-item,
+  .compare-item:last-child {
+    border-bottom: none;
+  }
 }
 .compare-item:hover {
   background: #fafbfc;

@@ -82,20 +82,19 @@ rewards:
   summary: "The best value comes from dining, streaming, and Chase Travel portal bookings."
 
 perks:
-  credits:
-    - type: "hotel_credit"
-      amount: 50
-      weight: "high_value"
-      period: "year"
-      notes: "stays by Chase Travel"
-    - type: "DashPass membership"
-      amount: 120
-      period: "year"
-      notes: "free for 12 months"
-  protections:
-    - "Primary rental car insurance"
-    - "Trip delay insurance"
-    - "Purchase protection"
+  - category: "Travel credits"
+    items:
+      - title: "$50 hotel credit"
+        notes: "stays by Chase Travel"
+  - category: "Membership & credits"
+    items:
+      - title: "DashPass membership"
+        notes: "free for 12 months"
+  - category: "Protection & insurance"
+    items:
+      - title: "Primary rental car insurance"
+      - title: "Trip delay insurance"
+      - title: "Purchase protection"
 
 points_value:
   currency: "points"

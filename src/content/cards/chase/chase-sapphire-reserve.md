@@ -35,7 +35,6 @@ welcome_offer:
   spend_requirement:
     amount: 0
     months: 3
-  estimated_value: 5000
 rewards:
   currency: "points"
   earn:
@@ -46,7 +45,7 @@ rewards:
       cap:
         amount: null
         period: null
-      notes: "Chase Travel, including The Edit"
+      notes: "book by Chase Travel, including The Edit"
     - multiplier: 4
       category: "hotel"
       channel: "book direct"
@@ -66,43 +65,40 @@ rewards:
     - multiplier: 3
       category: "dining"
       exclusions: []
-      cap:
-        amount: null
-        period: null
       notes: "including takeout and eligible delivery services"
     - multiplier: 1
       category: "other"
-      exclusions: []
-      cap:
-        amount: null
-        period: null
+  rewards-take: |
+    Rewards Take
+    The Chase Sapphire Reserve can be extremely rewarding, but only if your booking habits line up with how Chase defines bonus travel. The headline 8x rate is limited to Chase Travel, while 4x applies only to flights and hotels booked direct. That means travelers who often book through third-party agencies like Expedia may end up earning just 1x on purchases they would normally think of as travel.
+
+    For the right cardholder, the setup is still strong: 4x on direct airfare and hotel bookings plus 3x on dining gives the card solid value in real travel-heavy spending. But this is not a flexible catch-all travel card. Its rewards are best for people willing to book either through Chase Travel or directly with airlines and hotels, not for users who default to OTAs for convenience.
+
 perks:
-  credits:
-    - type: "annual_travel_credit"
-      amount: 300
-      weight: "high_value"
-      period: "year"
-    - type: "lounge_access"
-      amount: 469
-      weight: "high_value"
-      period: "year"
-      notes: "priority pass"
-    - type: "hotel"
-      amount: 250
-      period: "year"
-      notes: "for Select Hotels through Chase Travel "
-    - type: "hotel"
-      amount: 500
-      period: "year"
-      notes: "purchases with The Edit by Chase Travel"
-    - type: "membership"
-      amount: 120
-      period: "year"
-      notes: "DashPass membership"
-  protections:
-    - "Primary rental car insurance"
-    - "Trip delay insurance"
-    - "Purchase protection"
+  - category: "Travel credits"
+    items:
+      - title: "$300 annual travel credit"
+        notes: "easy to use and one of the main offsets to the annual fee."
+      - title: "$250 hotel credit"
+        notes: "applies to Select Hotels through Chase Travel."
+      - title: "$500 hotel credit"
+        notes: "for purchases with The Edit by Chase Travel."
+
+  - category: "Membership & credits"
+    items:
+      - title: "Priority Pass lounge access"
+        notes: "strong value for frequent travelers."
+      - title: "DashPass membership"
+        notes: "useful only if you already use DoorDash regularly."
+
+  - category: "Protection & insurance"
+    items:
+      - title: "Primary rental car insurance"
+        notes: "one of the card’s most practical travel protections."
+      - title: "Trip delay insurance"
+        notes: "helpful if you fly several times a year."
+      - title: "Purchase protection"
+        notes: "nice to have, but not a core reason to get the card."
 
 points_value:
   currency: "Ultimate Rewards"
@@ -142,58 +138,33 @@ approval:
       description: "Applicants with 5+ new cards in the past 24 months are usually declined."
   tips:
     - "Apply when under 5/24"
-    - "Strong income and history help for $550 AF card"
+    - "Strong income and history help for $795 AF card"
 
 pros:
-  - "Excellent points valuation: ~1.5–2.0 cpp"
-  - "$50 annual hotel credit"
-  - "Primary rental car insurance (saves ~$20/day)"
-  - "$300 annual travel credit"
-  - "Priority Pass lounge access"
+  - "Huge 125K welcome bonus"
+  - "Easy-to-use $300 annual travel credit"
+  - "Excellent lounge access and premium travel perks"
+
 cons:
-  - "3x categories exclude grocery stores"
-  - "Strictly subject to Chase 5/24 rule"
-  - "High $550 annual fee"
+  - "Very high $795 annual fee"
+  - "Several credits are restrictive or niche"
+  - "Hard to justify for light travelers or cash-back users"
 expert_summary: |
-  The Reserve earns its premium positioning: 3x on travel and dining, 5x through Chase Travel, and the same Hyatt/United transfer partners as the Preferred—but with Priority Pass, a $300 travel credit, and stronger protections. If you fly or stay in hotels several times a year and actually use those perks, the $550 fee often nets out to $250 or less.
+  The Reserve earns its premium positioning: 3x on travel and dining, 5x through Chase Travel, and the same Hyatt/United transfer partners as the Preferred—but with Priority Pass, a $300 travel credit, and stronger protections. If you fly or stay in hotels several times a year and actually use those perks, the $795 fee often nets out to $495 or less.
 
   The card is a poor fit if you travel rarely or prefer cash back. Chase 5/24 also makes approval harder for anyone who has opened several cards recently. For most people in that situation, the Sapphire Preferred delivers similar transfer value at a fraction of the cost.
 annual_fee_value: |
-  At $550/year, the Reserve justifies its fee through $300 in automatic travel credit, Priority Pass lounge access, and strong earning rates. Many cardholders effectively pay $250 or less after credits.
+  Chase currently advertises a 125,000-point bonus, a $795 annual fee, and a $300 annual travel credit.
 
-  Whether the fee is worth it depends on how much you value lounge access, travel protections, and transfer flexibility. If you travel several times a year and use the credits, the math usually works in your favor.
+  If you can earn the current 125,000-point welcome bonus and use the $300 annual travel credit every year, the Chase Sapphire Reserve is easy to justify for virtually all new applicants in the first three years.
+
+  That is true even before assigning any value to lounge access, travel protections, or the card’s many partner perks. 
+
+  After the welcome bonus is gone, the card works best for people who continue to use its travel credit, value lounge access, and spend heavily in the card’s strongest categories. For those users, the annual fee can still make sense.
 best_for:
   - "Frequent travelers"
   - "Hyatt loyalists"
   - "High spenders"
-eligibility:
-  rules:
-    - "chase_5_24"
 meta:
   last_verified: "2026-03-01"
 ---
-
-## 🏆 专家一句话点评
-高端商旅神卡
-
-## ✅ 为什么选择它 (Pros)
-- **点数估值极高**：约 1.5 - 2.0 cpp。
-- **酒店报销**：每年 $50 酒店报销。
-- **租车主险**：提供 Primary 租车主险（省去每天 $20 的保险费）。
-
-## 💡 谁最适合办这张卡 (Best For)
-刚进入美卡圈，且每年有至少一次住酒店或飞长途需求的用户。
-
-## 💰 奖励拆解 (Rewards Breakdown)
-- **$300**：annual travel credit
-- **$469**：Priority Pass™ Select membership
-- **$500**：credit for stays with The Edit™
-- **8x**：on all purchases through Chase Travel, including The Edit™*
-- **4x**：on flights and hotels booked direct
-- **3x**：on dining worldwide
-- **1x**：on all other purchases
-
-## 🛡️ 权益与保障 (Perks & Protections)
-- **延误险**：12 小时赔付 $500
-- **行李险**：每人 $3,000
-- **延长保修**：原厂保修外自动增加 1 年

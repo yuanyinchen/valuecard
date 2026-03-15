@@ -11,8 +11,9 @@ interface Props {
     earn: EarnItem[];
     summary?: string;
     summaryLabel?: string;
+    rewardsTake?: string;
 }
-const { earn, summary, summaryLabel } = Astro.props;
+const { earn, summary, summaryLabel, rewardsTake } = Astro.props;
 const list = (earn ?? []).filter(
     (e: EarnItem) =>
         e.multiplier != null || (typeof e.category === "string" && e.category.length > 0) || (typeof e.notes === "string" && e.notes.trim().length > 0)
@@ -20,6 +21,9 @@ const list = (earn ?? []).filter(
 
 function humanize(s: string): string {
     return s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+function formatCategory(s: string): string {
+    return s.replace(/_/g, " ");
 }
 function displayExclusion(x: unknown): string {
     const raw = typeof x === "string" ? x : String(x ?? "");
@@ -29,78 +33,70 @@ function displayExclusion(x: unknown): string {
 ---
 
 {list.length > 0 && (
-    <section id="rewards" class="rewards-breakdown-section bg-white border border-slate-200 rounded-[28px] md:rounded-lg shadow-sm md:shadow-none scroll-mt-24">
-        <div class="mb-3 p-4 md:px-6 md:py-3 md:border-b md:border-slate-200">
-            <h2 class="text-[24px] md:text-[15px] font-bold tracking-tight text-slate-950 leading-tight">Rewards Breakdown</h2>
-            {summary && <p class="mt-2 text-[15px] leading-7 text-slate-600 md:hidden">{summaryLabel && `${summaryLabel} `}{summary}</p>}
+    <section id="rewards" class="rewards-breakdown-section bg-white border border-slate-200 rounded-[28px] md:rounded-none md:border-0 md:bg-transparent shadow-sm md:shadow-none scroll-mt-24 md:pt-6 md:pb-6">
+        <div class="mb-3 p-4 md:mb-6 md:p-0">
+            <h2 class="text-[24px] md:text-[22px] font-bold tracking-tight text-slate-950 leading-tight">Rewards Breakdown</h2>
+            {summary && <p class="mt-2 text-[15px] leading-7 text-slate-600 md:mt-3 md:text-[16px] md:leading-[1.75] md:text-[#2D3748]">{summaryLabel && `${summaryLabel} `}{summary}</p>}
         </div>
-        <div class="px-4 pb-4 md:px-6 md:py-4">
-            <ul class="space-y-2.5 md:space-y-3 list-none" role="list">
+        <!-- Mobile: list layout -->
+        <div class="px-4 pb-4 md:hidden">
+            <ul class="space-y-2.5 list-none" role="list">
             {list.map((e: EarnItem) => {
-                const exclusions = Array.isArray(e.exclusions) ? e.exclusions.filter(Boolean) : [];
-                const hasExclusions = exclusions.length > 0;
                 const hasMultiplier = e.multiplier != null;
                 const hasCategory = e.category != null;
-                const hasNotes = typeof e.notes === "string" && e.notes.trim().length > 0;
-                const notesOnly = hasNotes && !hasMultiplier && !hasCategory;
-                const labelStr = e.label ?? (e.channel === "chase_travel" ? "Travel via Chase Travel" : hasCategory ? humanize(e.category ?? "") : (e.notes ?? "").trim());
+                const labelStr = e.label ?? (e.channel === "chase_travel" ? "travel" : hasCategory ? formatCategory(e.category ?? "") : (e.notes ?? "").trim());
                 const valueStr = hasMultiplier ? `${e.multiplier}x points` : (e.notes ?? "—");
                 return (
                     <li class="reward-item reward-item-block">
-                        <div class="md:hidden flex items-center justify-between gap-4 rounded-xl border border-slate-200 px-3.5 py-3">
+                        <div class="flex items-center justify-between gap-4 rounded-xl border border-slate-200 px-3.5 py-3">
                             <span class="text-[14px] text-slate-700">{labelStr}</span>
                             <span class="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[13px] font-semibold text-slate-950">{valueStr}</span>
-                        </div>
-                        <div class="hidden md:flex items-start gap-3">
-                        {!notesOnly && <span class="reward-bullet" aria-hidden="true"></span>}
-                        <div class="min-w-0 flex-1 reward-item-inner">
-                            <div class="reward-header-row">
-                                <div class="reward-left-content flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                                    {hasMultiplier && <span class="reward-multiplier">{e.multiplier}x</span>}
-                                    {hasCategory && <span class="reward-category">{humanize(e.category ?? "")}</span>}
-                                    {hasNotes && !notesOnly && (
-                                        <span class="inline-flex items-baseline gap-x-1.5">
-                                            <span class="reward-notes-sep">·</span>
-                                            <span class="reward-notes">{(e.notes ?? "").trim()}</span>
-                                        </span>
-                                    )}
-                                    {notesOnly && (
-                                        <span class="reward-notes-standalone leading-relaxed">
-                                            {e.label && <span class="reward-notes-standalone-label">{e.label}: </span>}
-                                            {(e.notes ?? "").trim()}
-                                        </span>
-                                    )}
-                                </div>
-                                {hasExclusions && (
-                                    <details class="reward-exclusions-details">
-                                        <summary class="reward-exclusions-trigger cursor-pointer list-none inline-flex items-center gap-1 shrink-0 whitespace-nowrap [&::-webkit-details-marker]:hidden">
-                                            <span class="reward-chevron-closed" aria-hidden="true">▾</span>
-                                            <span class="reward-chevron-open" aria-hidden="true">▴</span>
-                                            See exclusions ({exclusions.length})
-                                        </summary>
-                                        <div class="reward-exclusions-panel">
-                                            <ul class="reward-exclusions-list pl-4 space-y-1 text-[12px] text-[#667085] list-none border-l border-slate-200">
-                                                {exclusions.map((x: unknown) => (
-                                                    <li class="pl-3">{displayExclusion(x)}</li>
-                                                ))}
-                                            </ul>
-                                        </div>
-                                    </details>
-                                )}
-                            </div>
-                        </div>
                         </div>
                     </li>
                 );
             })}
         </ul>
-        {summary && (
-            <p class="rewards-summary px-4 md:px-6 pb-4 pt-2 text-[13px] text-[#475569] leading-relaxed hidden md:block">
-                {summaryLabel && <span class="rewards-summary-label">{summaryLabel}: </span>}
-                {summary}
-            </p>
-        )}
         </div>
+        <!-- Desktop: lightweight table -->
+        <div class="hidden md:block">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="border-b border-slate-200">
+                        <th class="pb-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Rate</th>
+                        <th class="pb-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Category</th>
+                        <th class="pb-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Note</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {list.map((e: EarnItem) => {
+                        const hasCategory = e.category != null;
+                        const labelStr = e.label ?? (e.channel === "chase_travel" ? "travel" : hasCategory ? formatCategory(e.category ?? "") : (e.notes ?? "").trim());
+                        const valueStr = e.multiplier != null ? `${e.multiplier}x` : "—";
+                        const noteStr = (e.notes ?? "").trim() || "—";
+                        return (
+                            <tr>
+                                <td class="py-2 pr-4 text-[16px] font-semibold text-slate-950 tabular-nums">{valueStr}</td>
+                                <td class="py-2 pr-4 text-[16px] font-medium text-slate-900">{labelStr}</td>
+                                <td class="py-2 text-[16px] font-medium text-[#2D3748]">{noteStr}</td>
+                            </tr>
+                        );
+                    })}
+                </tbody>
+            </table>
+        </div>
+        {rewardsTake?.trim() && (() => {
+            const raw = rewardsTake.trim();
+            const stripped = raw.replace(/^Rewards Take\s*\n+/i, "");
+            const paragraphs = stripped.split(/\n\n+/).filter(Boolean);
+            return (
+                <div class="mt-6 pt-6 border-t border-slate-200 px-4 md:px-0 md:mt-6 md:pt-6">
+                    <h3 class="text-[15px] md:text-[16px] font-semibold text-slate-900 mb-3">Rewards take</h3>
+                    <div class="prose prose-slate max-w-[80ch] [&_p]:text-[15px] [&_p]:font-medium [&_p]:leading-[1.7] [&_p]:mb-3 [&_p:last-child]:mb-0 md:[&_p]:text-[16px] md:[&_p]:leading-[1.75] [&_p]:text-[#2D3748]">
+                        {paragraphs.map((p) => <p>{p}</p>)}
+                    </div>
+                </div>
+            );
+        })()}
     </section>
 )}
 

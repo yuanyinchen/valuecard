@@ -39,6 +39,7 @@ const rewardsSchema = z.object({
   earn: z.array(earnItemSchema).optional(),
   summary: z.string().optional(),
   summary_label: z.string().optional(),
+  "rewards-take": z.string().optional(),
 });
 
 const welcomeOfferSchema = z.object({
@@ -83,17 +84,36 @@ const perkCreditSchema = z.object({
   weight: z.string().optional(),
 });
 
+/** New format: category + items with title/notes */
+const perkCategoryItemSchema = z.object({
+  title: z.string(),
+  notes: z.string().optional(),
+});
+
+const perkCategorySchema = z.object({
+  category: z.string(),
+  items: z.array(perkCategoryItemSchema),
+});
+
 const perkBenefitSchema = z.object({
   title: z.string(),
   summary: z.string().optional(),
   details: z.string().nullable().optional(),
 });
 
-const perksSchema = z.object({
-  credits: z.array(perkCreditSchema).optional(),
+const perksObjectSchema = z.object({
+  credits: z
+    .union([z.array(perkCreditSchema), z.array(perkCategorySchema)])
+    .optional(),
   protections: z.array(z.string()).optional(),
   benefits: z.array(perkBenefitSchema).optional(),
 });
+
+/** perks can be: old format { credits, protections, benefits } OR new format [ { category, items } ] */
+const perksSchema = z.union([
+  perksObjectSchema,
+  z.array(perkCategorySchema),
+]);
 
 const eligibilitySchema = z.object({
   rules: z.array(z.string()).optional(),

@@ -9,30 +9,30 @@ const hasContent = annualFeeValue?.trim() || annualFee != null;
 ---
 
 {hasContent && (
-  <section id="annual-fee-value" class="bg-white border border-slate-200 rounded-[28px] md:rounded-lg overflow-hidden shadow-sm md:shadow-none scroll-mt-24" aria-label="Annual Fee Value">
-    <div class="mb-3 p-4 md:px-6 md:py-4 md:border-b md:border-slate-200">
-      <h2 class="text-[24px] md:text-[16px] font-bold tracking-tight text-slate-950 leading-tight">Annual Fee Value</h2>
+  <section id="annual-fee-value" class="bg-white border border-slate-200 rounded-[28px] md:rounded-none md:border-0 md:bg-transparent overflow-hidden shadow-sm md:shadow-none scroll-mt-24 md:pt-6 md:pb-6" aria-label="Is the card worth its annual fee?">
+    <div class="mb-3 p-4 md:mb-6 md:p-0">
+      <h2 class="text-[24px] md:text-[22px] font-bold tracking-tight text-slate-950 leading-tight">Is the card worth its annual fee?</h2>
     </div>
-    <div class="p-4 md:p-6">
+    <div class="p-4 md:p-0">
       {annualFeeValue?.trim() ? (
-        <div class="prose prose-slate max-w-[80ch] [&_p]:text-[15px] [&_p]:font-medium [&_p]:leading-[1.6] [&_p]:mb-4 [&_p:last-child]:mb-0">
+        <div class="prose prose-slate max-w-[80ch] [&_p]:text-[15px] [&_p]:font-medium [&_p]:leading-[1.6] [&_p]:mb-4 [&_p:last-child]:mb-0 md:[&_p]:text-[16px] md:[&_p]:leading-[1.75] md:[&_p]:mb-5">
           {annualFeeValue.split(/\n\n+/).filter(Boolean).map((p) => (
             <p style="color: #2D3748">{p}</p>
           ))}
         </div>
       ) : annualFee != null && (creditsTotal ?? 0) > 0 ? (
-        <p class="text-[15px] font-medium text-[#2D3748] leading-[1.6] max-w-[80ch]">
+        <p class="text-[15px] font-medium text-[#2D3748] leading-[1.6] max-w-[80ch] md:text-[16px] md:leading-[1.75]">
           With ${creditsTotal} in annual credits, the ${annualFee} fee can be offset for many cardholders. 
           Whether the fee is worth it depends on how much you value travel and premium perks. 
           If you use the credits and lounge access regularly, the effective cost is often lower than the annual fee.
         </p>
       ) : annualFee != null && annualFee > 0 ? (
-        <p class="text-[15px] font-medium text-[#2D3748] leading-[1.6] max-w-[80ch]">
+        <p class="text-[15px] font-medium text-[#2D3748] leading-[1.6] max-w-[80ch] md:text-[16px] md:leading-[1.75]">
           At ${annualFee}/year, the fee is justified if the rewards and benefits align with your spending. 
           Consider your typical travel and dining spend to determine if the earning rates and perks outweigh the cost.
         </p>
       ) : annualFee === 0 ? (
-        <p class="text-[15px] font-medium text-[#2D3748] leading-[1.6] max-w-[80ch]">
+        <p class="text-[15px] font-medium text-[#2D3748] leading-[1.6] max-w-[80ch] md:text-[16px] md:leading-[1.75]">
           With no annual fee, this card offers a low-risk way to earn rewards. The value comes from the earning rates and any included benefits.
         </p>
       ) : null}

@@ -69,7 +69,27 @@ const verifiedAt = (() => {
 })();
 
 const applyUrl = d.referral_url ?? "#";
-const creditsTotal = (d.perks?.credits ?? []).reduce((s: number, c: { amount?: number }) => s + (c.amount ?? 0), 0);
+
+function computeCreditsTotal(perks: unknown): number {
+    if (!perks) return 0;
+    const isArray = Array.isArray(perks);
+    const first = isArray ? perks[0] : null;
+    const isNewFormat = isArray && first && typeof first === "object" && "category" in first && "items" in first;
+
+    if (isNewFormat) {
+        let sum = 0;
+        for (const cat of perks as { category: string; items?: { title: string }[] }[]) {
+            for (const item of cat.items ?? []) {
+                const m = item.title?.match(/^\$(\d+)/);
+                if (m) sum += parseInt(m[1], 10);
+            }
+        }
+        return sum;
+    }
+    const credits = (perks as { credits?: { amount?: number }[] })?.credits ?? [];
+    return credits.reduce((s: number, c) => s + (c.amount ?? 0), 0);
+}
+const creditsTotal = computeCreditsTotal(d.perks);
 
 const navItems = [
     { id: "overview", label: "Overview" },
@@ -77,7 +97,7 @@ const navItems = [
     { id: "expert-summary", label: "Expert Summary" },
     { id: "rewards", label: "Rewards Breakdown" },
     { id: "benefits-perks", label: "Benefits & Perks" },
-    { id: "annual-fee-value", label: "Annual Fee Value" },
+    { id: "annual-fee-value", label: "Is the card worth its annual fee?" },
     { id: "comparable-cards", label: "Comparable Cards" },
     { id: "related-guides", label: "Related Guides" },
     { id: "best-alternatives", label: "Best Alternatives" },
@@ -86,11 +106,11 @@ const navItems = [
 
 <div class="bg-slate-50 min-h-screen">
     <div class="max-w-7xl mx-auto px-0 py-0 md:px-6 md:py-8">
-        <div class="grid grid-cols-1 lg:grid-cols-[auto_1fr] gap-6 lg:gap-10 items-start">
+        <div class="grid grid-cols-1 lg:grid-cols-[auto_1fr] gap-6 lg:gap-16 items-start">
             <aside class="order-2 lg:order-1 lg:self-start lg:sticky lg:top-[96px] lg:max-h-[calc(100vh-120px)] lg:overflow-y-auto">
                 <ReviewSideNav items={navItems} />
             </aside>
-            <main class="order-1 lg:order-2 min-w-0 space-y-5 md:space-y-7 px-0 md:px-0">
+            <main class="order-1 lg:order-2 min-w-0 space-y-5 md:space-y-0 px-0 md:px-0" role="article">
                 <nav class="md:hidden text-[11px] font-medium uppercase tracking-[0.18em] text-slate-500 mb-2">
                     Cards <span class="mx-2 text-slate-300">/</span> {d.title}
                 </nav>
@@ -117,9 +137,9 @@ const navItems = [
 
                 <CardExpertSummary expertSummary={d.expert_summary} cardTitle={d.title} subtitle={subtitle} />
 
-                <CardRewardsBreakdown earn={d.rewards?.earn ?? []} summary={d.rewards?.summary} summaryLabel={d.rewards?.summary_label} />
+                <CardRewardsBreakdown earn={d.rewards?.earn ?? []} summary={d.rewards?.summary} summaryLabel={d.rewards?.summary_label} rewardsTake={d.rewards?.["rewards-take"]} />
 
-                <CardPerks credits={d.perks?.credits} protections={d.perks?.protections} benefits={d.perks?.benefits} />
+                <CardPerks perks={d.perks} />
 
                 <CardAnnualFeeValue
                     annualFeeValue={d.annual_fee_value}

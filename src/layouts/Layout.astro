@@ -175,41 +175,23 @@ const {
             <slot />
         </main>
 
-        <!-- Popular categories section (above footer) - desktop -->
-        <section class="hidden md:block border-b border-slate-200 bg-slate-50 px-8 py-8">
+        <!-- Popular categories section (above footer) - single responsive section -->
+        <section class="border-t border-slate-200 bg-slate-50 px-5 py-6 md:px-8 md:py-8">
             <div class="max-w-6xl mx-auto">
                 <div class="mb-4">
-                    <h2 class="text-2xl font-bold tracking-tight text-slate-900">Popular credit card categories</h2>
-                    <p class="mt-2 text-sm text-slate-600">Explore our most visited card categories and ranking pages.</p>
+                    <h2 class="text-xl font-bold tracking-tight text-slate-900 md:text-2xl">Popular credit card categories</h2>
+                    <p class="mt-2 text-sm leading-6 text-slate-600">Quick links to our most visited ranking pages.</p>
                 </div>
-                <div class="flex flex-wrap gap-3">
+                <div class="mt-4 flex flex-wrap gap-2.5 md:gap-3">
                     {footerData.popular_categories.map((item) => (
                         <a
                             href={item.href}
-                            class="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-400 hover:bg-slate-100"
+                            class="rounded-full border border-slate-300 bg-white px-3.5 py-2 text-[13px] font-medium text-slate-700 transition hover:border-slate-400 hover:bg-slate-100 md:px-4 md:text-sm"
                         >
                             {item.label}
                         </a>
                     ))}
                 </div>
-            </div>
-        </section>
-
-        <!-- Popular categories section - mobile only -->
-        <section class="md:hidden border-t border-slate-200 bg-slate-50 px-5 py-6">
-            <div>
-                <h2 class="text-xl font-bold tracking-tight text-slate-900">Popular credit card categories</h2>
-                <p class="mt-2 text-sm leading-6 text-slate-600">Quick links to our most visited ranking pages.</p>
-            </div>
-            <div class="mt-4 flex flex-wrap gap-2.5">
-                {footerData.popular_categories.map((item) => (
-                    <a
-                        href={item.href}
-                        class="rounded-full border border-slate-300 bg-white px-3.5 py-2 text-[13px] font-medium text-slate-700 transition hover:border-slate-400 hover:bg-slate-100"
-                    >
-                        {item.label}
-                    </a>
-                ))}
             </div>
         </section>
 
