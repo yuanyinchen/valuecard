@@ -4,7 +4,7 @@ import Layout from "../../../layouts/Layout.astro";
 import { getCardHubData } from "../../../data/card-hubs";
 
 export async function getStaticPaths() {
-  const cards = await getCollection("cards");
+  const cards = (await getCollection("cards")).filter((c) => !(c as any).data?.section);
   const getCardSlug = (card: any) =>
     card.id.split("/").pop()?.replace(/\.md$/, "") ?? card.slug;
 
@@ -18,7 +18,7 @@ export async function getStaticPaths() {
 }
 
 const { cardSlug } = Astro.props;
-const cards = await getCollection("cards");
+const cards = (await getCollection("cards")).filter((c) => !(c as any).data?.section);
 const guides = await getCollection("guides");
 const getCardSlug = (card: any) =>
   card.id.split("/").pop()?.replace(/\.md$/, "") ?? card.slug;

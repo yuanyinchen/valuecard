@@ -5,7 +5,7 @@ subtitle: "Premium travel card with lounge access and strong transfer partners."
 issuer: "Chase"
 issuer_id: "chase"
 network: "Visa"
-image: "./chase-sapphire-reserve.png"
+image: "../chase-sapphire-reserve.png"
 application_status: "Open"
 referral_url: "https://..."
 tags: ["travel", "dining", "hotel", "flight"]
@@ -68,11 +68,6 @@ rewards:
       notes: "including takeout and eligible delivery services"
     - multiplier: 1
       category: "other"
-  rewards-take: |
-    Rewards Take
-    The Chase Sapphire Reserve can be extremely rewarding, but only if your booking habits line up with how Chase defines bonus travel. The headline 8x rate is limited to Chase Travel, while 4x applies only to flights and hotels booked direct. That means travelers who often book through third-party agencies like Expedia may end up earning just 1x on purchases they would normally think of as travel.
-
-    For the right cardholder, the setup is still strong: 4x on direct airfare and hotel bookings plus 3x on dining gives the card solid value in real travel-heavy spending. But this is not a flexible catch-all travel card. Its rewards are best for people willing to book either through Chase Travel or directly with airlines and hotels, not for users who default to OTAs for convenience.
 
 perks:
   - category: "Travel credits"
@@ -94,7 +89,7 @@ perks:
   - category: "Protection & insurance"
     items:
       - title: "Primary rental car insurance"
-        notes: "one of the card’s most practical travel protections."
+        notes: "one of the card's most practical travel protections."
       - title: "Trip delay insurance"
         notes: "helpful if you fly several times a year."
       - title: "Purchase protection"
@@ -149,18 +144,6 @@ cons:
   - "Very high $795 annual fee"
   - "Several credits are restrictive or niche"
   - "Hard to justify for light travelers or cash-back users"
-expert_summary: |
-  The Reserve earns its premium positioning: 3x on travel and dining, 5x through Chase Travel, and the same Hyatt/United transfer partners as the Preferred—but with Priority Pass, a $300 travel credit, and stronger protections. If you fly or stay in hotels several times a year and actually use those perks, the $795 fee often nets out to $495 or less.
-
-  The card is a poor fit if you travel rarely or prefer cash back. Chase 5/24 also makes approval harder for anyone who has opened several cards recently. For most people in that situation, the Sapphire Preferred delivers similar transfer value at a fraction of the cost.
-annual_fee_value: |
-  Chase currently advertises a 125,000-point bonus, a $795 annual fee, and a $300 annual travel credit.
-
-  If you can earn the current 125,000-point welcome bonus and use the $300 annual travel credit every year, the Chase Sapphire Reserve is easy to justify for virtually all new applicants in the first three years.
-
-  That is true even before assigning any value to lounge access, travel protections, or the card’s many partner perks. 
-
-  After the welcome bonus is gone, the card works best for people who continue to use its travel credit, value lounge access, and spend heavily in the card’s strongest categories. For those users, the annual fee can still make sense.
 best_for:
   - "Frequent travelers"
   - "Hyatt loyalists"

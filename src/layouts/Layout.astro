@@ -1,6 +1,5 @@
 ---
 import "../styles/global.css";
-import "../styles/article-markdown.css";
 import SearchBar from "../components/SearchBar.astro";
 import footerData from "../data/footer";
 
@@ -231,7 +230,7 @@ const {
                 </p>
             </div>
             <div class="md:hidden divide-y divide-slate-800">
-                {footerData.mobile_sections.map((section, index) => (
+                {footerData.footer_columns.map((section, index) => (
                     <details class="group px-5 py-4" open={index === 0}>
                         <summary class="flex cursor-pointer list-none items-center justify-between text-sm font-semibold uppercase tracking-[0.16em] text-slate-400">
                             {section.title}
@@ -255,19 +254,18 @@ const {
                 <div class="max-w-6xl mx-auto md:max-w-7xl md:mx-auto">
                     <div class="text-sm font-semibold uppercase tracking-[0.16em] md:tracking-[0.18em] text-slate-500">Affiliate disclosure</div>
                     <p class="mt-3 max-w-4xl text-sm leading-7 text-slate-400">
-                        <span class="md:hidden">{footerData.affiliate_disclosure_short}</span>
-                        <span class="hidden md:inline">{footerData.affiliate_disclosure}</span>
+                        {footerData.affiliate_disclosure}
                     </p>
                 </div>
             </div>
 
             <!-- Legal -->
             <div class="flex flex-col gap-4 border-t border-slate-800 px-5 py-5 text-sm text-slate-400 md:flex-row md:items-center md:justify-between md:border-0 md:py-6 md:px-8 md:max-w-7xl md:mx-auto">
-                <div class="max-w-6xl mx-auto w-full md:max-w-none md:mx-0"><span class="md:hidden">© 2026 ValueCard.AI</span><span class="hidden md:inline">© 2026 ValueCard.AI. All rights reserved.</span></div>
+                <div class="max-w-6xl mx-auto w-full md:max-w-none md:mx-0">© 2026 ValueCard.AI. All rights reserved.</div>
                 <div class="flex flex-wrap gap-4 max-w-6xl mx-auto w-full md:max-w-none md:mx-0 md:justify-end md:gap-5">
-                    <a href="/privacy" class="transition hover:text-white"><span class="md:hidden">Privacy</span><span class="hidden md:inline">Privacy Policy</span></a>
-                    <a href="/terms" class="transition hover:text-white"><span class="md:hidden">Terms</span><span class="hidden md:inline">Terms of Service</span></a>
-                    <a href="/privacy#cookies" class="transition hover:text-white"><span class="md:hidden">Cookies</span><span class="hidden md:inline">Cookie Policy</span></a>
+                    <a href="/privacy" class="transition hover:text-white">Privacy Policy</a>
+                    <a href="/terms" class="transition hover:text-white">Terms of Service</a>
+                    <a href="/privacy#cookies" class="transition hover:text-white">Cookie Policy</a>
                 </div>
             </div>
         </footer>

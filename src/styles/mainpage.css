@@ -1,0 +1,62 @@
+/**
+ * Homepage-only styles.
+ * Import in src/pages/index.astro only.
+ * Do not load on cards, guides, or other pages.
+ */
+
+/* ---------------------------------------------------------------------------
+   Homepage layout & section order (mobile)
+   --------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  .homepage-content {
+    display: flex;
+    flex-direction: column;
+  }
+  .home-hero { order: 1; }
+  .home-featured { order: 2; }
+  .home-guides { order: 3; }
+  .home-trust { order: 4; }
+  .home-hero-section {
+    padding-top: 12px;
+    padding-bottom: 10px;
+  }
+  .home-hero-section .home-hero-inner {
+    padding-top: 16px;
+    padding-bottom: 12px;
+  }
+  .home-hero-section .home-hero-text-short {
+    margin-bottom: 12px;
+  }
+  .home-hero-section .home-hero-headline-long { display: none; }
+  .home-hero-section .home-hero-headline-short { display: block; }
+  .home-hero-section .home-hero-text-long { display: none; }
+  .home-hero-section .home-hero-text-short { display: block; }
+  .home-hero-section .home-hero-cta-secondary { display: none; }
+  .home-hero-section .home-hero-cta-primary { display: inline-flex; }
+  .home-featured {
+    padding-top: 16px;
+    padding-bottom: 24px;
+  }
+  .home-trust {
+    padding-top: 24px;
+    padding-bottom: 28px;
+    text-align: left;
+    max-width: none;
+    margin-left: 0;
+    margin-right: 0;
+  }
+  .home-trust .home-trust-compact {
+    text-align: left;
+  }
+  .home-trust .home-trust-compact ul {
+    text-align: left;
+  }
+  .home-trust .home-trust-compact li {
+    justify-content: flex-start;
+  }
+}
+
+@media (min-width: 769px) {
+  .home-hero-section .home-hero-headline-short { display: none; }
+  .home-hero-section .home-hero-text-short { display: none; }
+}

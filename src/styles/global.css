@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@plugin "@tailwindcss/typography";
 
 @source "../../src";
 
@@ -45,14 +44,4 @@
 svg {
     display: block;
     max-width: 100%;
-}
-
-.glass-card {
-    @apply bg-white/70 backdrop-blur-md border border-white/20 shadow-xl;
-}
-
-.bento-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 1.5rem;
 }

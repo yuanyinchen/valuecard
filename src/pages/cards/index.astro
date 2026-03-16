@@ -5,6 +5,7 @@ import MobileCardList from "../../components/card-list/MobileCardList.astro";
 import DesktopCardList from "../../components/card-list/DesktopCardList.astro";
 import {
   slugFromEntry,
+  isProseEntry,
   formatAnnualFee,
   badgeFor,
   buildHighlights,
@@ -14,7 +15,7 @@ import {
   starRatingFromExpertScore,
 } from "../../data/card-list-utils";
 
-const allCards = await getCollection("cards");
+const allCards = (await getCollection("cards")).filter((c) => !isProseEntry(c));
 const compareCollection = (await getCollection("compare" as any)) as any[];
 const compareRelationsEntry = compareCollection.find(
     (entry: any) => entry.data?.type === "relations",

@@ -136,7 +136,7 @@ const hasContent = groups.credits.length > 0 || groups.perks.length > 0 || group
 {hasContent && (
     <section id="benefits-perks" class="bg-white border border-slate-200 rounded-[28px] md:rounded-none md:border-0 md:bg-transparent overflow-hidden shadow-sm md:shadow-none scroll-mt-24 md:pt-6 md:pb-6">
         <div class="border-b border-slate-200 px-4 py-4 md:border-0 md:px-0 md:pb-6">
-            <h2 class="text-[24px] md:text-[22px] font-bold tracking-tight text-slate-950 leading-tight">Benefits & Perks</h2>
+            <h2 class="text-[20px] md:text-[22px] font-bold tracking-tight text-slate-950 leading-tight">Benefits & Perks</h2>
         </div>
         <div class="space-y-4 p-4 md:space-y-5 md:p-0">
             {groups.credits.length > 0 && (
@@ -164,8 +164,7 @@ const hasContent = groups.credits.length > 0 || groups.perks.length > 0 || group
                     <div class="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-slate-50/70 md:rounded-none md:border-0 md:bg-transparent md:divide-y-0 md:space-y-0">
                         {groups.perks.map((p) => (
                             <div class="flex gap-3 px-3.5 py-2.5 md:flex md:items-start md:gap-2 md:px-0 md:py-0 md:mb-0.5 last:md:mb-0">
-                                <span class="mt-1 text-cyan-600 md:hidden">✓</span>
-                                <svg class="hidden md:block w-4 h-4 text-cyan-600 shrink-0 mt-0.5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+                                <svg class="w-4 h-4 text-cyan-600 shrink-0 mt-0.5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
                                 <div class="min-w-0">
                                     <div class="text-[15px] font-medium text-[#2D3748] leading-[1.6] md:flex md:flex-wrap md:items-center md:gap-1.5 md:text-[16px] md:leading-[1.75]">
                                         <span>{p.amount ? `${p.amount} ` : ""}{p.label}</span>

@@ -16,7 +16,7 @@ const { slug } = Astro.props;
 const hub = getIssuerHubData(slug);
 if (!hub) return Astro.redirect("/guides");
 
-const cardsCollection = await getCollection("cards");
+const cardsCollection = (await getCollection("cards")).filter((c) => !(c as any).data?.section);
 const getCardSlug = (c: any) => c.id.split("/").pop()?.replace(/\.md$/, "") ?? c.slug ?? "";
 
 const bestCards = hub.bestCardSlugs

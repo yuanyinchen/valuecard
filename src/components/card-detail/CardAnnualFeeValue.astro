@@ -3,18 +3,23 @@ interface Props {
   annualFeeValue?: string;
   annualFee?: number;
   creditsTotal?: number;
+  Content?: any;
 }
-const { annualFeeValue, annualFee, creditsTotal } = Astro.props;
-const hasContent = annualFeeValue?.trim() || annualFee != null;
+const { annualFeeValue, annualFee, creditsTotal, Content } = Astro.props;
+const hasContent = Content || annualFeeValue?.trim() || annualFee != null;
 ---
 
 {hasContent && (
   <section id="annual-fee-value" class="bg-white border border-slate-200 rounded-[28px] md:rounded-none md:border-0 md:bg-transparent overflow-hidden shadow-sm md:shadow-none scroll-mt-24 md:pt-6 md:pb-6" aria-label="Is the card worth its annual fee?">
     <div class="mb-3 p-4 md:mb-6 md:p-0">
-      <h2 class="text-[24px] md:text-[22px] font-bold tracking-tight text-slate-950 leading-tight">Is the card worth its annual fee?</h2>
+      <h2 class="text-[20px] md:text-[22px] font-bold tracking-tight text-slate-950 leading-tight">Is the card worth its annual fee?</h2>
     </div>
     <div class="p-4 md:p-0">
-      {annualFeeValue?.trim() ? (
+      {Content ? (
+        <div class="prose prose-slate max-w-[80ch] [&_p]:text-[15px] [&_p]:font-medium [&_p]:leading-[1.6] [&_p]:mb-4 [&_p:last-child]:mb-0 md:[&_p]:text-[16px] md:[&_p]:leading-[1.75] md:[&_p]:mb-5">
+          <Content />
+        </div>
+      ) : annualFeeValue?.trim() ? (
         <div class="prose prose-slate max-w-[80ch] [&_p]:text-[15px] [&_p]:font-medium [&_p]:leading-[1.6] [&_p]:mb-4 [&_p:last-child]:mb-0 md:[&_p]:text-[16px] md:[&_p]:leading-[1.75] md:[&_p]:mb-5">
           {annualFeeValue.split(/\n\n+/).filter(Boolean).map((p) => (
             <p style="color: #2D3748">{p}</p>

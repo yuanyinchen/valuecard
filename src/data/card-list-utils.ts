@@ -3,8 +3,18 @@
  * Used by /cards page and CardListItem component.
  */
 
-export const slugFromEntry = (entry: { id?: string; slug?: string }) =>
-  (entry as any).id?.split("/").pop()?.replace(/\.md$/, "") ?? (entry as any).slug ?? "";
+/** True if entry is a prose file (expert-summary, rewards-take, annual-fee-value), not the main card. */
+export const isProseEntry = (entry: { data?: { section?: string } }) =>
+  typeof (entry as any).data?.section === "string";
+
+/** Card slug from entry id. For main card "chase/chase-sapphire-reserve" or "chase/chase-sapphire-reserve/chase-sapphire-reserve" -> "chase-sapphire-reserve". */
+export const slugFromEntry = (entry: { id?: string; slug?: string; data?: { section?: string } }) => {
+  if (isProseEntry(entry)) {
+    const parts = (entry as any).id?.split("/") ?? [];
+    return parts.length >= 2 ? parts[parts.length - 2] : (entry as any).slug ?? "";
+  }
+  return (entry as any).id?.split("/").pop()?.replace(/\.md$/, "") ?? (entry as any).slug ?? "";
+};
 
 export const toTitleCase = (value: string) =>
   value

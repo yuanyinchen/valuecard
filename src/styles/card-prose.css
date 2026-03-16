@@ -1,0 +1,5 @@
+/**
+ * Typography plugin - only for card detail pages (Expert Summary, Rewards Take, Annual Fee Value).
+ * Import in cards/[...slug].astro only.
+ */
+@plugin "@tailwindcss/typography";

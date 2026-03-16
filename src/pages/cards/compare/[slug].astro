@@ -32,7 +32,7 @@ export async function getStaticPaths() {
 
 const { slugA, slugB }: { slugA: string; slugB: string } = Astro.props;
 const getCardSlug = (c: any) => c.id.split("/").pop()?.replace(/\.md$/, "") ?? c.slug ?? "";
-const cards = await getCollection("cards");
+const cards = (await getCollection("cards")).filter((c) => !(c as any).data?.section);
 
 // Load compare content (expert summary + FAQs) — matches either card order
 const compareCollection = (await getCollection("compare" as any)) as any[];

@@ -2,14 +2,15 @@
 import { getCollection } from "astro:content";
 import Layout from "../../layouts/Layout.astro";
 import CardDetail from "../../components/CardDetail.astro";
+import "../../styles/card-prose.css";
+import { slugFromEntry, isProseEntry } from "../../data/card-list-utils";
 
 export async function getStaticPaths() {
-    const cards = await getCollection("cards");
-    const getCardSlug = (card: any) =>
-        card.id.split("/").pop()?.replace(/\.md$/, "") ?? card.slug;
+    const allEntries = await getCollection("cards");
+    const mainCards = allEntries.filter((c) => !isProseEntry(c));
 
-    return cards.map((card) => {
-        const cardSlug = getCardSlug(card);
+    return mainCards.map((card) => {
+        const cardSlug = slugFromEntry(card);
         return {
             params: { slug: cardSlug },
             props: { entry: card, cardId: cardSlug },
@@ -20,10 +21,18 @@ export async function getStaticPaths() {
 const { entry, cardId } = Astro.props;
 const { Content: CardContent } = await entry.render();
 
-const allCards = await getCollection("cards");
+const allEntries = await getCollection("cards");
+const proseEntries = allEntries.filter((p) => isProseEntry(p) && slugFromEntry(p) === cardId);
+const proseContent: Record<string, any> = {};
+for (const pe of proseEntries) {
+    const { Content } = await pe.render();
+    proseContent[pe.data.section] = Content;
+}
+
+const mainCards = allEntries.filter((c) => !isProseEntry(c));
 const relatedCardSlugs = entry.data.comparable_cards ?? [];
-const relatedCards = allCards.filter((c) => {
-    const cSlug = c.id.split("/").pop()?.replace(/\.md$/, "") ?? c.slug;
+const relatedCards = mainCards.filter((c) => {
+    const cSlug = slugFromEntry(c);
     return relatedCardSlugs.includes(cSlug) && cSlug !== cardId;
 });
 
@@ -82,6 +91,7 @@ const jsonLd = {
                 guideArticles={cardGuides}
                 relatedCards={relatedCards}
                 Content={CardContent}
+                proseContent={proseContent}
             />
         </div>
     </div>

@@ -1,6 +1,7 @@
 /**
- * Article / Guide markdown content styles.
- * Used by guide pages and any prose content rendered from markdown.
+ * Guide / article page prose styles.
+ * Import in cards/[cardSlug]/[guideSlug].astro only.
+ * Do not load on homepage or card detail pages.
  */
 
 /* ---------------------------------------------------------------------------
@@ -154,8 +155,6 @@
 
 /* ---------------------------------------------------------------------------
    GitHub-style admonitions (from remark-github-beta-blockquote-admonitions)
-   Clean colored boxes, no left accent, no visible title label.
-   TIP=green, WARNING=amber, IMPORTANT=blue, NOTE=slate
    --------------------------------------------------------------------------- */
 .guide-prose .admonition {
   margin: 1.5rem 0;
@@ -192,13 +191,12 @@
   background: #f8fafc;
 }
 
-/* CAUTION - fallback for any other type */
 .guide-prose .admonition-caution {
   background: #fff7ed;
 }
 
 /* ---------------------------------------------------------------------------
-   Legacy callout classes (for custom HTML in markdown, e.g. guide-bottom-line)
+   Legacy callout classes (for custom HTML in markdown)
    --------------------------------------------------------------------------- */
 .guide-note,
 .guide-tip,

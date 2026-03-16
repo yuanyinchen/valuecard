@@ -2,6 +2,7 @@
 import { getCollection } from "astro:content";
 import { Image } from "astro:assets";
 import Layout from "../../../layouts/Layout.astro";
+import "../../../styles/guide-prose.css";
 import { GUIDES_DIRECTORY_ISSUERS } from "../../../data/guides";
 import { getCardHubData } from "../../../data/card-hubs";
 
@@ -51,7 +52,7 @@ for (const issuerData of GUIDES_DIRECTORY_ISSUERS) {
   }
 }
 
-const cards = await getCollection("cards");
+const cards = (await getCollection("cards")).filter((c) => !(c as any).data?.section);
 const getCardSlug = (c: any) => c.id.split("/").pop()?.replace(/\.md$/, "") ?? c.slug ?? "";
 const cardEntry = cards.find((c) => getCardSlug(c) === card_slug);
 const cardTitle = cardEntry?.data?.title ?? card_slug.replace(/-/g, " ");

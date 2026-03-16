@@ -40,7 +40,7 @@ export interface HomepageData {
 }
 
 export async function loadHomepageData(): Promise<HomepageData> {
-  const allCards = await getCollection("cards");
+  const allCards = (await getCollection("cards")).filter((c) => !(c as any).data?.section);
   const mainPageEntries = await getCollection("main-page");
   const mainPage = mainPageEntries[0];
 

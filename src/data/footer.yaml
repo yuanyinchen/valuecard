@@ -72,58 +72,6 @@ footer_columns:
       - label: Contact
         href: mailto:contact@valuecard.ai
 
-mobile_sections:
-  - title: Cards
-    links:
-      - label: Browse All Cards
-        href: /cards
-      - label: Travel Cards
-        href: /best-credit-cards/travel
-      - label: Cashback Cards
-        href: /cards
-  - title: Guides
-    links:
-      - label: Rewards Basics
-        href: /guides/points-rewards
-      - label: Chase Card Guide
-        href: /guides/points-rewards?program=ultimate-rewards
-      - label: Amex Card Guide
-        href: /guides
-      - label: Capital One Card Guide
-        href: /guides
-  - title: Best Cards
-    links:
-      - label: Best Travel Cards
-        href: /best-credit-cards/travel
-      - label: Best Grocery Cards
-        href: /best-credit-cards/travel
-      - label: Best Gas Cards
-        href: /best-credit-cards/travel
-      - label: Best No Annual Fee Cards
-        href: /best-credit-cards/travel
-  - title: Issuers
-    links:
-      - label: Chase
-        href: /cards/chase
-      - label: Amex
-        href: /cards/amex
-      - label: Capital One
-        href: /cards/capital-one
-      - label: Citi
-        href: /cards/citi
-      - label: Bilt
-        href: /cards/bilt
-  - title: About
-    links:
-      - label: About ValueCard.AI
-        href: /about
-      - label: Editorial Policy
-        href: /about#how-we-evaluate
-      - label: Affiliate Disclosure
-        href: /about
-
 brand_description: Independent credit card reviews, comparisons, and practical guides to help readers make smarter credit card decisions.
 
 affiliate_disclosure: ValueCard.AI may receive compensation from credit card issuers when users apply through links on this site. This may influence how products appear, but our editorial opinions remain independent.
-
-affiliate_disclosure_short: ValueCard.AI may receive compensation from card issuers when users apply through links on this site.

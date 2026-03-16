@@ -16,9 +16,10 @@ interface Props {
     guideArticles: any[];
     relatedCards: any[];
     Content: any;
+    proseContent?: Partial<Record<"expert-summary" | "rewards-take" | "annual-fee-value", any>>;
 }
 
-const { entry, cardId, guideArticles, relatedCards } = Astro.props;
+const { entry, cardId, guideArticles, relatedCards, proseContent = {} } = Astro.props;
 const d = entry.data;
 
 const expertScore = d.expert_score ?? 0;
@@ -91,6 +92,10 @@ function computeCreditsTotal(perks: unknown): number {
 }
 const creditsTotal = computeCreditsTotal(d.perks);
 
+const expertSummary = d.expert_summary;
+const rewardsTake = d.rewards?.["rewards-take"];
+const annualFeeValue = d.annual_fee_value;
+
 const navItems = [
     { id: "overview", label: "Overview" },
     { id: "pros-cons", label: "Pros & Cons" },
@@ -135,14 +140,15 @@ const navItems = [
                     cons={d.cons ?? []}
                 />
 
-                <CardExpertSummary expertSummary={d.expert_summary} cardTitle={d.title} subtitle={subtitle} />
+                <CardExpertSummary expertSummary={expertSummary} cardTitle={d.title} subtitle={subtitle} Content={proseContent["expert-summary"]} />
 
-                <CardRewardsBreakdown earn={d.rewards?.earn ?? []} summary={d.rewards?.summary} summaryLabel={d.rewards?.summary_label} rewardsTake={d.rewards?.["rewards-take"]} />
+                <CardRewardsBreakdown earn={d.rewards?.earn ?? []} summary={d.rewards?.summary} summaryLabel={d.rewards?.summary_label} rewardsTake={rewardsTake} Content={proseContent["rewards-take"]} />
 
                 <CardPerks perks={d.perks} />
 
                 <CardAnnualFeeValue
-                    annualFeeValue={d.annual_fee_value}
+                    annualFeeValue={annualFeeValue}
+                    Content={proseContent["annual-fee-value"]}
                     annualFee={d.fees?.annual_fee}
                     creditsTotal={creditsTotal}
                 />

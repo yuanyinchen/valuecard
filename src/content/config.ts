@@ -164,13 +164,20 @@ const pointsValueSchema = z.object({
   partners: z.array(z.string()).optional(),
 });
 
-/** Cards collection: use snake_case for all fields (expert_score, subtitle, fees.annual_fee, etc.) */
+/** Prose entry: section-only, lives alongside main card in {issuer}/{card}/ folder */
+const cardProseEntrySchema = z.object({
+  section: z.enum(["expert-summary", "rewards-take", "annual-fee-value"]),
+});
+
+/** Cards collection: main card + optional prose files in same folder. Use snake_case. */
 const cards = defineCollection({
   type: 'content',
   schema: ({ image }) =>
-    z.object({
-      title: z.string(),
-      id: z.string().optional(),
+    z.union([
+      cardProseEntrySchema,
+      z.object({
+        title: z.string(),
+        id: z.string().optional(),
       subtitle: z.string().optional(),
       issuer: z.string().optional(),
       issuer_id: z.string().optional(),
@@ -198,7 +205,8 @@ const cards = defineCollection({
       eligibility: eligibilitySchema.optional(),
       approval: approvalSchema.optional(),
       meta: metaSchema.optional(),
-    }),
+      }),
+    ]),
 });
 
 const compare = defineCollection({

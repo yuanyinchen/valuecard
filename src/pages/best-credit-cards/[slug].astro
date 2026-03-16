@@ -15,7 +15,7 @@ export async function getStaticPaths() {
 }
 
 const { entry } = Astro.props as { entry: any };
-const allCards = await getCollection("cards");
+const allCards = (await getCollection("cards")).filter((c) => !(c as any).data?.section);
 const allBestForEntries = (await getCollection("best-for" as any)) as any[];
 
 const getCardSlug = (card: any) =>
