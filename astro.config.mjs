@@ -41,7 +41,10 @@ export default defineConfig({
     ],
   },
   vite: {
-    plugins: [yaml(), tailwindcss(), watchContentReload()]
+    plugins: [yaml(), tailwindcss(), watchContentReload()],
+    build: {
+      assetsInlineLimit: 10240, // 10KB - inline card-prose chunk (~5.5KB) to remove render-blocking request
+    },
   },
   server: {
     port: 4322,

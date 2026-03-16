@@ -1,0 +1,62 @@
+/**
+ * Compare page (cards/compare/[slug])专属样式.
+ * Import in src/pages/cards/compare/[slug].astro only.
+ * 不要加载到首页、about、guides、card detail 等页面.
+ */
+
+/* ---------------------------------------------------------------------------
+   Reward row details - expandable earning rates table
+   --------------------------------------------------------------------------- */
+.reward-row-details summary {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+}
+
+.reward-row-details summary::-webkit-details-marker,
+.reward-row-details summary::marker {
+  display: none;
+}
+
+.reward-row-expansion {
+  display: flex;
+  border-top: 1px solid var(--tw-border-color, #e2e8f0);
+}
+
+.reward-row-expansion .rate-tooltip-body {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.reward-row-expansion .rate-tooltip-body p {
+  white-space: normal;
+  word-break: break-word;
+}
+
+/* ---------------------------------------------------------------------------
+   FAQ accordion
+   --------------------------------------------------------------------------- */
+.faq-answer {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.25s ease;
+}
+
+.faq-answer.open {
+  grid-template-rows: 1fr;
+}
+
+.faq-answer > div {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.faq-chevron {
+  transition: transform 0.25s ease;
+}
+
+button[aria-expanded="true"] .faq-chevron {
+  transform: rotate(180deg);
+}

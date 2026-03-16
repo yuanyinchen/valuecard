@@ -40,9 +40,9 @@ const welcomeUnit = wo?.currency ?? parsedUnit;
         </div>
         <div class="mx-auto aspect-[1.58] w-[176px] rounded-xl overflow-hidden border border-white/20 shadow-lg">
             {typeof d.image === "object" ? (
-                <Image src={d.image} alt={d.title} width={280} height={178} class="w-full h-full object-cover opacity-95" />
+                <Image src={d.image} alt={d.title} width={280} height={178} class="w-full h-full object-cover opacity-95" loading="eager" fetchpriority="high" decoding="async" />
             ) : (
-                <img src={d.image} alt={d.title} class="w-full h-full object-cover opacity-95" style="background: linear-gradient(90deg, white 50%, #38bdf8 50%)" onerror="this.src='https://placehold.co/400x250/0a2e6e/white?text=Card'" />
+                <img src={d.image} alt={d.title} class="w-full h-full object-cover opacity-95" loading="eager" fetchpriority="high" decoding="async" style="background: linear-gradient(90deg, white 50%, #38bdf8 50%)" onerror="this.src='https://placehold.co/400x250/0a2e6e/white?text=Card'" />
             )}
         </div>
     </div>

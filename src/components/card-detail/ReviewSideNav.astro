@@ -32,21 +32,28 @@ const { items } = Astro.props;
     id: a.getAttribute('href')?.slice(1) ?? '',
   })) : [];
 
-  function setActive() {
-    const scrollY = window.scrollY;
-    let activeId = sections[0]?.id ?? '';
-    for (let i = sections.length - 1; i >= 0; i--) {
-      const el = document.getElementById(sections[i].id);
-      if (el && el.getBoundingClientRect().top <= 120) {
-        activeId = sections[i].id;
-        break;
-      }
-    }
-    sections.forEach(({ link, id }) => {
-      link.setAttribute('data-active', id === activeId ? 'true' : 'false');
-    });
-  }
+  if (sections.length > 0) {
+    const visibleIds = new Set<string>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) visibleIds.add(e.target.id);
+          else visibleIds.delete(e.target.id);
+        });
+        const activeId =
+          sections.findLast((s) => visibleIds.has(s.id))?.id ?? sections[0]?.id ?? '';
+        sections.forEach(({ link, id }) => {
+          link.setAttribute('data-active', id === activeId ? 'true' : 'false');
+        });
+      },
+      { rootMargin: '-120px 0px -60% 0px', threshold: 0 }
+    );
 
-  window.addEventListener('scroll', setActive, { passive: true });
-  setActive();
+    sections.forEach(({ id }) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+
+    sections[0]?.link.setAttribute('data-active', 'true');
+  }
 </script>

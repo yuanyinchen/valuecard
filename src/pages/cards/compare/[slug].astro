@@ -2,6 +2,7 @@
 import { getCollection } from "astro:content";
 import { Image } from "astro:assets";
 import Layout from "../../../layouts/Layout.astro";
+import "../../../styles/compare.css";
 
 export async function getStaticPaths() {
     const compareCollection = (await getCollection("compare" as any)) as any[];
@@ -356,20 +357,6 @@ const exampleWinner = valueA > valueB ? titleA : valueB > valueA ? titleB : null
 ---
 
 <Layout title={`${titleA} vs ${titleB} (${year})`} description={`Compare ${titleA} and ${titleB}. Which travel credit card offers better rewards and value in ${year}?`}>
-    <style is:inline>
-        .reward-row-details summary { display: flex; align-items: center; cursor: pointer; list-style: none; }
-        .reward-row-details summary::-webkit-details-marker,
-        .reward-row-details summary::marker { display: none; }
-        .reward-row-expansion { display: flex; border-top: 1px solid var(--tw-border-color, #e2e8f0); }
-        .reward-row-expansion .rate-tooltip-body { flex: 1; min-width: 0; margin: 0; }
-        .reward-row-expansion .rate-tooltip-body p { white-space: normal; word-break: break-word; }
-        /* FAQ accordion */
-        .faq-answer { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.25s ease; }
-        .faq-answer.open { grid-template-rows: 1fr; }
-        .faq-answer > div { overflow: hidden; min-height: 0; }
-        .faq-chevron { transition: transform 0.25s ease; }
-        button[aria-expanded="true"] .faq-chevron { transform: rotate(180deg); }
-    </style>
     <div class="min-h-screen bg-slate-50">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 md:py-10">
             <h1 class="text-xl md:text-3xl font-bold text-slate-900 tracking-tight mb-1 md:mb-2 text-center">{titleA} vs {titleB} ({year})</h1>
